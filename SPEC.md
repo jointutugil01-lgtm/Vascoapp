@@ -131,12 +131,12 @@ UI_DESIGN_SYSTEM (ui/ — Sprint 3):
   Geometry:
     cardCorner: 22.dp, pillCorner: 50%, hairBorder: 1.dp (#26262C), generous padding (16.dp–20.dp).
   Screens:
-    - HomeScreen: Next-match pinned top card + dynamic horizontal category pills (display unread counts; visually dim/collapse empty categories) + clean news cards with reliability badges & source name. NO chatbot UI.
-    - ReaderScreen: clean offline typography view + favorite toggle + "Open Original" external intent fallback.
+    - HomeScreen: Dynamic horizontal category pills (display unread counts; visually dim/collapse empty categories) + clean news cards with reliability badges & source name. NO chatbot UI.
+    - ReaderScreen: clean offline typography view + "Open Original" external intent fallback.
     - MatchesScreen: upcoming matches + recent score summaries.
     - SettingsSourcesScreen: CRUD for RSS sources (add/edit/delete/toggle/tier) + quiet hours start/end pickers + manual "Sync Now" + manual "Clear Cache".
   Interactions:
-    - Active v1: tap article -> atomically set isRead=true -> navigate to ReaderScreen. Toggle isFavorite.
+    - Active v1: tap article -> atomically set isRead=true -> navigate to ReaderScreen. Read articles automatically sink in the feed.
     - Inactive v2 hooks (implemented in DAO/Repo/ViewModel ONLY, NOT wired to gestures/UI):
         * dismissNews(articleId: String)
         * getUnreadSince(epochMs: Long): Flow<List<NewsArticle>>
@@ -154,3 +154,20 @@ WORKFLOW_GITHUB:
   branching: "Use one branch per sprint (`feat/sprint-1-core`, `feat/sprint-2-sync`, `feat/sprint-3-ui`). Open a PR or keep `main` untouched until Tech Lead review approves."
   commits: "Atomic conventional commits (`feat:`, `fix:`, `chore:`). Commit complete files directly to the repo instead of dumping full code walls in chat."
   handoff_format: "After pushing each sprint, reply in chat ONLY with: (1) branch/commit URL or hash, (2) list of created/modified files, (3) any build assumptions or unresolved warnings."
+SPRINT_2_APPROVED_DELTA:
+  - No JSON source import/export, home-screen match widget, manual read/favorite filters or favorite UI workflows.
+  - Retain isFavorite internally for TTL protection when set.
+  - AppSettings adds notifyCategories (default PROFISSIONAL), mutedKeywords, lastSyncStatus, lastSyncError and themePreset (DARK_HOME).
+  - SyncStatus: IDLE, SUCCESS, PARTIAL, FAILED. ThemePreset: DARK_HOME, LIGHT_AWAY, THIRD_KIT.
+  - NewsSource records lastFetchEpochMs and lastFetchOk.
+  - Filter muted keywords before persistence and notification. Match notifications remain enabled outside quiet hours.
+  - ShareFormatter strips tracking parameters and formats title and normalized URL on separate lines.
+  - Default feed order: isRead ascending, category priority descending, publishedAt descending.
+  - Room remains version 1 for unreleased development. Clear old development app data before installing this schema; released databases require a migration.
+  - Sync uses alternating unique work lanes to avoid replacing the currently running worker. PRE_MATCH uses 10 minutes when charging with battery at least 20%, otherwise 15 minutes.
+  - Gradle wrapper is absent. Use installed Gradle 8.9 until an authentic wrapper is generated.
+
+COMMIT_POLICY:
+  language: "Portuguese (PT-BR) for all commit messages."
+  frequency: "One consolidated commit per sprint, maximum two when a hotfix is strictly required. No per-file commits."
+  persist: "Apply this rule to subsequent sprints."

@@ -21,8 +21,8 @@ fun NewsArticle.toEntity() = NewsArticleEntity(
     reliability, clickbaitScore, publishedAt, fetchedAt, isRead, isFavorite, isDismissed
 )
 
-fun NewsSourceEntity.toDomain() = NewsSource(id, name, rssUrl, tier, enabled)
-fun NewsSource.toEntity() = NewsSourceEntity(id, name, rssUrl, tier, enabled)
+fun NewsSourceEntity.toDomain() = NewsSource(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk)
+fun NewsSource.toEntity() = NewsSourceEntity(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk)
 
 fun MatchEventEntity.toDomain() = MatchEvent(
     id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs,
@@ -35,9 +35,11 @@ fun MatchEvent.toEntity() = MatchEventEntity(
 )
 
 fun AppSettingsEntity.toDomain() = AppSettings(
-    id, quietHoursEnabled, quietStartMinute, quietEndMinute, syncMode, lastSyncEpochMs
+    id, quietHoursEnabled, quietStartMinute, quietEndMinute, syncMode, lastSyncEpochMs,
+    lastSyncStatus, lastSyncError, notifyCategories, mutedKeywords, themePreset
 )
 
 fun AppSettings.toEntity() = AppSettingsEntity(
-    id, quietHoursEnabled, quietStartMinute, quietEndMinute, syncMode, lastSyncEpochMs
+    id, quietHoursEnabled, quietStartMinute, quietEndMinute, syncMode, lastSyncEpochMs,
+    lastSyncStatus, lastSyncError, notifyCategories, mutedKeywords, themePreset
 )

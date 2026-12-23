@@ -12,5 +12,7 @@ data class NewsSourceEntity(
     val name: String,
     val rssUrl: String,
     val tier: SourceTier,
-    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
+    val lastFetchEpochMs: Long? = null,
+    val lastFetchOk: Boolean? = null
 )
