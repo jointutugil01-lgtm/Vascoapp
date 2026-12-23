@@ -1,36 +1,27 @@
 package br.com.crvg.newsapp.ui.navigation
 
 import android.net.Uri
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import br.com.crvg.newsapp.ui.screen.HomeScreen
-import br.com.crvg.newsapp.ui.screen.MatchesScreen
-import br.com.crvg.newsapp.ui.screen.ReaderScreen
-import br.com.crvg.newsapp.ui.screen.SettingsSourcesScreen
+import androidx.navigation.compose.*
+import br.com.crvg.newsapp.ui.screen.*
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
@@ -43,11 +34,35 @@ private val tabs = listOf(
 )
 
 @Composable
+fun ClubBottomBar(route: String?, onNavigate: (String) -> Unit) {
+    val p = LocalClubPalette.current
+    val shape = RoundedCornerShape(28.dp)
+    Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
+        .padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().clip(shape).background(p.glass).border(1.dp, p.border, shape)
+            .padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { tab ->
+                val selected = route == tab.route
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+                    .background(if (selected) p.accentSoft else p.glass.copy(alpha = 0f))
+                    .clickable { onNavigate(tab.route) }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(tab.icon, contentDescription = null, tint = if (selected) p.accent else p.textSecondary,
+                        modifier = Modifier.size(22.dp))
+                    Text(tab.label, color = if (selected) p.accent else p.textSecondary,
+                        fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val palette = LocalClubPalette.current
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -55,39 +70,17 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
             viewModel.consumeMessage(it)
         }
     }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (route != "reader/{id}") {
-                NavigationBar(containerColor = palette.surface) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = palette.accent, selectedTextColor = palette.accent,
-                                indicatorColor = palette.accent.copy(alpha = 0.14f),
-                                unselectedIconColor = palette.textSecondary, unselectedTextColor = palette.textSecondary
-                            ),
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) }
-                        )
-                    }
-                }
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
+        if (route != "reader/{id}") ClubBottomBar(route ?: "news") { destination ->
+            nav.navigate(destination) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
             }
         }
-    ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = "news",
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        ) {
+    }) { padding ->
+        NavHost(navController = nav, startDestination = "news",
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable("news") {
                 HomeScreen(state, viewModel) { id ->
                     viewModel.openArticle(id) { nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true } }
@@ -96,8 +89,7 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
             composable("matches") { MatchesScreen(state, viewModel) }
             composable("settings") { SettingsSourcesScreen(state, viewModel) }
             composable("reader/{id}") { backStack ->
-                val id = backStack.arguments?.getString("id").orEmpty()
-                ReaderScreen(id, viewModel, onBack = { nav.popBackStack() })
+                ReaderScreen(backStack.arguments?.getString("id").orEmpty(), viewModel, onBack = { nav.popBackStack() })
             }
         }
     }

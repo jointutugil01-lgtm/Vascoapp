@@ -36,6 +36,16 @@ jobs:
       - name: Executar testes e gerar APK
         run: gradle testDebugUnitTest assembleDebug --stacktrace
 
+      - name: Gerar prévias visuais
+        run: gradle :app:recordRoborazziDebug --stacktrace
+
+      - name: Publicar prévias visuais
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-previews
+          path: app/build/outputs/roborazzi/**/*.png
+          if-no-files-found: error
+
       - name: Publicar APK de depuração
         uses: actions/upload-artifact@v4
         with:

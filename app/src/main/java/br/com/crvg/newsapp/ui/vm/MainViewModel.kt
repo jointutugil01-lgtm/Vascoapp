@@ -113,13 +113,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticle>> = container.news.getUnreadSince(epochMs)
 
-    fun addMatch(opponent: String, competition: String, kickoff: Long, channel: String?, venue: String?, onSaved: () -> Unit) =
+    fun addMatch(opponent: String, competition: String, kickoff: Long, channel: String?, venue: String?, isHome: Boolean, onSaved: () -> Unit) =
         action(onSaved) {
             require(opponent.isNotBlank() && competition.isNotBlank() && kickoff > System.currentTimeMillis())
             val event = MatchEvent(
                 id = UUID.randomUUID().toString(), opponent = opponent.trim(), competition = competition.trim(),
                 kickoffEpochMs = kickoff, broadcastChannel = channel?.trim()?.takeIf(String::isNotEmpty),
-                venue = venue?.trim()?.takeIf(String::isNotEmpty), updatedAt = System.currentTimeMillis()
+                venue = venue?.trim()?.takeIf(String::isNotEmpty), updatedAt = System.currentTimeMillis(), isHome = isHome
             )
             container.matches.upsert(event)
             container.scheduler.scheduleMatchAlert(event)

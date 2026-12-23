@@ -18,6 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
+import br.com.crvg.newsapp.ui.components.PortugalBrazilDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +46,12 @@ fun MatchesScreen(state: MainUiState, viewModel: MainViewModel) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Text("Jogos", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Jogos", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                PortugalBrazilDivider()
+            }
+        }
         item {
             Button(onClick = { adding = true }) {
                 Icon(Icons.Default.Add, contentDescription = null)
@@ -59,8 +69,8 @@ fun MatchesScreen(state: MainUiState, viewModel: MainViewModel) {
     }
     if (adding) AddMatchDialog(
         onDismiss = { adding = false },
-        onSave = { opponent, competition, kickoff, channel, venue ->
-            viewModel.addMatch(opponent, competition, kickoff, channel, venue) { adding = false }
+        onSave = { opponent, competition, kickoff, channel, venue, isHome ->
+            viewModel.addMatch(opponent, competition, kickoff, channel, venue, isHome) { adding = false }
         }
     )
 }
@@ -68,7 +78,7 @@ fun MatchesScreen(state: MainUiState, viewModel: MainViewModel) {
 @Composable
 private fun AddMatchDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, Long, String?, String?) -> Unit
+    onSave: (String, String, Long, String?, String?, Boolean) -> Unit
 ) {
     var opponent by rememberSaveable { mutableStateOf("") }
     var competition by rememberSaveable { mutableStateOf("") }
@@ -76,6 +86,8 @@ private fun AddMatchDialog(
     var time by rememberSaveable { mutableStateOf("") }
     var channel by rememberSaveable { mutableStateOf("") }
     var venue by rememberSaveable { mutableStateOf("") }
+    var homeOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val isHome = homeOverride ?: MatchVenueClassifier.isHome(opponent, venue)
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -91,6 +103,10 @@ private fun AddMatchDialog(
                 OutlinedTextField(time, { time = it }, label = { Text("Hora BRT (HH:mm)") }, singleLine = true)
                 OutlinedTextField(channel, { channel = it }, label = { Text("Transmissão (opcional)") }, singleLine = true)
                 OutlinedTextField(venue, { venue = it }, label = { Text("Local (opcional)") }, singleLine = true)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Jogo em casa (Mandante)", Modifier.weight(1f))
+                    Switch(checked = isHome, onCheckedChange = { homeOverride = it })
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -100,7 +116,7 @@ private fun AddMatchDialog(
                 when {
                     opponent.isBlank() || competition.isBlank() -> error = "Informe adversário e competição."
                     kickoff == null || kickoff <= System.currentTimeMillis() -> error = "Informe uma data e hora futuras válidas."
-                    else -> onSave(opponent, competition, kickoff, channel, venue)
+                    else -> onSave(opponent, competition, kickoff, channel, venue, isHome)
                 }
             }) { Text("Salvar") }
         },
