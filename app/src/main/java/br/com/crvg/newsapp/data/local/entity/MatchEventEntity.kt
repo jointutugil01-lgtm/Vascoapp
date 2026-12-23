@@ -17,5 +17,6 @@ data class MatchEventEntity(
     val venue: String?,
     val scoreSummary: String?,
     @ColumnInfo(defaultValue = "0") val notifiedPreMatch: Boolean = false,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "1") val isHome: Boolean = true
 )

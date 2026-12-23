@@ -31,6 +31,7 @@ import java.util.UUID
 data class MainUiState(
     val articles: List<NewsArticle> = emptyList(),
     val upcoming: List<MatchEvent> = emptyList(),
+    val heroMatch: MatchEvent? = null,
     val results: List<MatchEvent> = emptyList(),
     val sources: List<NewsSource> = emptyList(),
     val settings: AppSettings = AppSettings(),
@@ -59,15 +60,23 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     private val upcoming = ticks.flatMapLatest { now ->
         container.matches.upcoming(now).map { now to it }
     }
-    private val matches = combine(upcoming, container.matches.recentResults()) { next, results ->
+    private val matches = combine(upcoming, ticks.flatMapLatest { container.matches.recentResults(it) }) { next, results ->
         Triple(next.first, next.second, results)
     }
+    private val hero = ticks.flatMapLatest { container.matches.hero(it) }
+    val countdownNow = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(1_000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), System.currentTimeMillis())
     private val base = combine(
-        container.news.feed(), matches, container.sources.all(), container.settings.observe()
-    ) { articles, games, sources, settings ->
+        container.news.feed(), matches, container.sources.all(), container.settings.observe(), hero
+    ) { articles, games, sources, settings, heroMatch ->
         MainUiState(
             articles = articles,
             upcoming = games.second,
+            heroMatch = heroMatch,
             results = games.third,
             sources = sources,
             settings = settings,
@@ -109,17 +118,23 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun dismissNews(id: String) = action { container.news.dismissNews(id) }
+    val isSyncing = container.scheduler.observeSyncRunning()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun dismissNews(id: String, onDismissed: () -> Unit = {}) =
+        action(onDismissed) { container.news.dismissNews(id) }
+
+    fun restoreNews(id: String) = action { container.news.restoreNews(id) }
 
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticle>> = container.news.getUnreadSince(epochMs)
 
-    fun addMatch(opponent: String, competition: String, kickoff: Long, channel: String?, venue: String?, onSaved: () -> Unit) =
+    fun addMatch(opponent: String, competition: String, kickoff: Long, channel: String?, venue: String?, isHome: Boolean, onSaved: () -> Unit) =
         action(onSaved) {
             require(opponent.isNotBlank() && competition.isNotBlank() && kickoff > System.currentTimeMillis())
             val event = MatchEvent(
                 id = UUID.randomUUID().toString(), opponent = opponent.trim(), competition = competition.trim(),
                 kickoffEpochMs = kickoff, broadcastChannel = channel?.trim()?.takeIf(String::isNotEmpty),
-                venue = venue?.trim()?.takeIf(String::isNotEmpty), updatedAt = System.currentTimeMillis()
+                venue = venue?.trim()?.takeIf(String::isNotEmpty), updatedAt = System.currentTimeMillis(), isHome = isHome
             )
             container.matches.upsert(event)
             container.scheduler.scheduleMatchAlert(event)

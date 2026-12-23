@@ -5,23 +5,20 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import br.com.crvg.newsapp.data.local.dao.AppSettingsDao
-import br.com.crvg.newsapp.data.local.dao.MatchEventDao
-import br.com.crvg.newsapp.data.local.dao.NewsArticleDao
-import br.com.crvg.newsapp.data.local.dao.NewsSourceDao
-import br.com.crvg.newsapp.data.local.entity.AppSettingsEntity
-import br.com.crvg.newsapp.data.local.entity.MatchEventEntity
-import br.com.crvg.newsapp.data.local.entity.NewsArticleEntity
-import br.com.crvg.newsapp.data.local.entity.NewsSourceEntity
+import br.com.crvg.newsapp.data.local.dao.*
+import br.com.crvg.newsapp.data.local.entity.*
+import br.com.crvg.newsapp.domain.filter.DefaultMutedKeywords
+import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
+import br.com.crvg.newsapp.domain.filter.StrictClubFilter
+import br.com.crvg.newsapp.domain.model.SourceTier
+import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
+import br.com.crvg.newsapp.domain.util.ShareFormatter
 
 @Database(
-    entities = [
-        NewsArticleEntity::class, MatchEventEntity::class,
-        NewsSourceEntity::class, AppSettingsEntity::class
-    ],
-    version = 1,
-    exportSchema = false
+    entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class],
+    version = 4, exportSchema = false
 )
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
@@ -31,26 +28,108 @@ abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun appSettingsDao(): AppSettingsDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_events ADD COLUMN isHome INTEGER NOT NULL DEFAULT 1")
+                val away = mutableListOf<String>()
+                db.query("SELECT id, opponent, venue FROM match_events").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (!MatchVenueClassifier.isHome(cursor.getString(1), cursor.getString(2))) away.add(cursor.getString(0))
+                    }
+                }
+                away.forEach { db.execSQL("UPDATE match_events SET isHome = 0 WHERE id = ?", arrayOf(it)) }
+            }
+        }
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // The onOpen callback performs the idempotent data cleanup and seed.
+            }
+        }
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (match in DefaultMatches.all.filter { it.competition.startsWith("Carioca") }) {
+                    db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(match.venue, match.id))
+                }
+            }
+        }
         @Volatile private var instance: ClubNewsDatabase? = null
-
         fun getInstance(context: Context): ClubNewsDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    ClubNewsDatabase::class.java,
-                    "club_news.db"
-                ).addCallback(SeedCallback()).build().also { instance = it }
+                instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).addCallback(SeedCallback())
+                    .build().also { instance = it }
             }
     }
 
-    private class SeedCallback : RoomDatabase.Callback() {
+    private class SeedCallback : Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             db.execSQL("INSERT INTO app_settings (id) VALUES (1)")
-            for (source in DefaultSources.all) {
+        }
+
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            super.onOpen(db)
+            db.beginTransaction()
+            try {
+                db.execSQL("DELETE FROM news_sources WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge'")
+                for (source in DefaultSources.all) {
+                    db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
+                        arrayOf(source.id, source.name, source.rssUrl, source.tier.name))
+                }
+                db.execSQL("UPDATE news_sources SET tier = 'TIER_1' WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas'")
+                db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId IN (SELECT id FROM news_sources WHERE tier = 'TIER_1' AND rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas')")
+                db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1",
+                    arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
+                cleanArticles(db)
+                seedMatches(db)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+
+        private fun cleanArticles(db: SupportSQLiteDatabase) {
+            val remove = mutableListOf<String>()
+            val muted = MutedKeywordsFilter()
+            db.query("SELECT id, title, summary, sourceTier FROM news_articles").use { c ->
+                while (c.moveToNext()) {
+                    val tier = runCatching { SourceTier.valueOf(c.getString(3)) }.getOrDefault(SourceTier.TIER_3)
+                    if (!StrictClubFilter.accepts(c.getString(1), c.getString(2), tier) ||
+                        muted.isBlocked(c.getString(1), c.getString(2), DefaultMutedKeywords.all)) remove.add(c.getString(0))
+                }
+            }
+            remove.forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it)) }
+
+            data class Row(val id: String, val url: String, val read: Int, val favorite: Int, val dismissed: Int)
+            val groups = linkedMapOf<String, MutableList<Row>>()
+            db.query("SELECT id, url, isRead, isFavorite, isDismissed FROM news_articles ORDER BY isFavorite DESC, isRead DESC, publishedAt DESC, id").use { c ->
+                while (c.moveToNext()) {
+                    val row = Row(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3), c.getInt(4))
+                    groups.getOrPut(ShareFormatter.normalizeUrl(row.url)) { mutableListOf() }.add(row)
+                }
+            }
+            for ((url, rows) in groups) {
+                val keep = rows.first()
+                rows.drop(1).forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it.id)) }
+                db.execSQL("UPDATE news_articles SET normalizedUrl = ?, isRead = ?, isFavorite = ?, isDismissed = ? WHERE id = ?",
+                    arrayOf(url, rows.maxOf { it.read }, rows.maxOf { it.favorite }, rows.minOf { it.dismissed }, keep.id))
+            }
+        }
+
+        private fun seedMatches(db: SupportSQLiteDatabase) {
+            val matches = DefaultMatches.all
+            val existing = mutableSetOf<String>()
+            db.query("SELECT id FROM match_events").use { c ->
+                while (c.moveToNext()) existing.add(c.getString(0))
+            }
+            for (match in matches.filter { it.id in existing && it.competition.startsWith("Carioca") }) {
+                db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(match.venue, match.id))
+            }
+            for (m in DefaultMatches.missing(existing)) {
                 db.execSQL(
-                    "INSERT INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
-                    arrayOf(source.id, source.name, source.rssUrl, source.tier.name)
+                    "INSERT OR IGNORE INTO match_events (id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                    arrayOf(m.id, m.opponent, m.competition, m.kickoffEpochMs, m.estimatedEndEpochMs,
+                        m.broadcastChannel, m.venue, m.scoreSummary, m.updatedAt, if (m.isHome) 1 else 0)
                 )
             }
         }
