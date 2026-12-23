@@ -39,6 +39,19 @@ jobs:
       - name: Gerar prévias visuais
         run: gradle :app:recordRoborazziDebug --stacktrace
 
+      - name: Inspecionar prévias temporariamente
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          for path in sorted(Path("app/build/outputs/roborazzi").rglob("*.png")):
+              data = base64.b64encode(path.read_bytes()).decode()
+              print("PREVIEW_BEGIN:" + path.name)
+              for i in range(0, len(data), 120):
+                  print("PREVIEW_DATA:" + data[i:i+120])
+              print("PREVIEW_END")
+          PY
+
       - name: Publicar prévias visuais
         uses: actions/upload-artifact@v4
         with:
