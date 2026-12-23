@@ -53,6 +53,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
         val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt) }
         prepared.reliabilityUpdates.forEach { (id, badge) -> container.news.updateReliability(id, badge) }
+        prepared.sourceCoverage.forEach { (id, count) -> container.news.updateSourceCount(id, count) }
         val inserted = mutableListOf<br.com.crvg.newsapp.domain.model.NewsArticle>()
         prepared.newArticles.forEach { if (container.news.insertNew(it)) inserted.add(it) }
         val status = when { sources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }

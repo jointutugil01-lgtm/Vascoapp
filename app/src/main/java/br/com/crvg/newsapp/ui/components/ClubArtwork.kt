@@ -3,10 +3,12 @@ package br.com.crvg.newsapp.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,11 +16,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.crvg.newsapp.R
 import br.com.crvg.newsapp.domain.filter.TextNormalizer
+import br.com.crvg.newsapp.domain.util.ClubCrestSlug
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 
 @Composable
@@ -44,6 +49,7 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
 
 @Composable
 fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val palette = LocalClubPalette.current
     val normalized = TextNormalizer.normalize(name)
     val colors = clubColors(name)
@@ -60,11 +66,14 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier) {
             else words.firstOrNull().orEmpty().take(3)
         }.uppercase()
     }
+    val crestSlug = ClubCrestSlug.from(name)
+    val crestId = remember(crestSlug) { context.resources.getIdentifier("crest_$crestSlug", "drawable", context.packageName) }
     Box(modifier.requiredSize(46.dp).clip(RoundedCornerShape(15.dp)).background(
         if (isVasco) Brush.linearGradient(listOf(Color(0xFF23232A), Color(0xFF08080B)))
         else Brush.linearGradient(listOf(colors.first, colors.second))
     ), contentAlignment = Alignment.Center) {
-        if (isVasco) CrossMark(Modifier.requiredSize(34.dp), palette.accent)
+        if (crestId != 0) AsyncImage(model = crestId, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize())
+        else if (isVasco) CrossMark(Modifier.requiredSize(34.dp), palette.accent)
         else Text(short, color = if (normalized == "madureira") Color(0xFFFFD54F) else Color.White,
             fontSize = 13.sp, fontWeight = FontWeight.Black)
     }

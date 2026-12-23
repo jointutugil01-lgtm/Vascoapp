@@ -1,7 +1,7 @@
 package br.com.crvg.newsapp.ui.navigation
 
 import android.net.Uri
-import android.content.Intent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,12 +53,9 @@ private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, playSound: ()
         )).border(1.dp, p.border, shape).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, tab ->
                 val selected = selectedPage == index
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(if (selected) p.accentSoft else p.glass.copy(alpha = 0f))
-                    .clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); playSound(); onNavigate(index) }.padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(tab.icon, contentDescription = null, tint = if (selected) p.accent else p.textSecondary, modifier = Modifier.size(22.dp))
-                    Text(tab.label, color = if (selected) p.accent else p.textSecondary, fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); playSound(); onNavigate(index) },
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(if (selected) p.accentSoft else p.glass.copy(alpha = 0f))) {
+                    Icon(tab.icon, contentDescription = tab.label, tint = if (selected) p.accent else p.textSecondary, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -89,24 +86,22 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { page -> page },
                         beyondViewportPageCount = 1) { page ->
                         when (page) {
-                            0 -> HomeScreen(state, viewModel, snackbar, heroVisible = !reader && pager.currentPage == 0) { id ->
+                            0 -> HomeScreen(state, viewModel, snackbar, heroVisible = !reader && pager.currentPage == 0,
+                                playClick = { soundFeedback.play(state.settings.subtleSoundsEnabled) }) { id ->
                                 val article = state.articles.firstOrNull { it.id == id }
                                 viewModel.openArticle(id) {
                                     soundFeedback.play(state.settings.subtleSoundsEnabled)
-                                    if (article?.isVideo == true) {
-                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url))) }
-                                            .onFailure { viewModel.showMessage("Não foi possível abrir o vídeo.") }
-                                    } else nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
+                                    nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
                                 }
                             }
-                            1 -> MatchesScreen(state)
+                            1 -> MatchesScreen(state, playClick = { soundFeedback.play(state.settings.subtleSoundsEnabled) })
                             2 -> SettingsScreen(state, viewModel)
                             else -> Unit
                         }
                     }
                 }
                 composable("reader/{id}") { backStack ->
-                    ReaderScreen(backStack.arguments?.getString("id").orEmpty(), viewModel, onBack = { nav.popBackStack() })
+                    ReaderScreen(backStack.arguments?.getString("id").orEmpty(), viewModel, playClick = { soundFeedback.play(state.settings.subtleSoundsEnabled) }, onBack = { nav.popBackStack() })
                 }
             }
             if (!reader) Box(Modifier.align(Alignment.BottomCenter)) {

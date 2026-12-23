@@ -45,5 +45,6 @@ data class NewsArticleEntity(
     val fetchedAt: Long,
     @ColumnInfo(defaultValue = "0") val isRead: Boolean = false,
     @ColumnInfo(defaultValue = "0") val isDismissed: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val isVideo: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isVideo: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val sourceCount: Int = 1
 )

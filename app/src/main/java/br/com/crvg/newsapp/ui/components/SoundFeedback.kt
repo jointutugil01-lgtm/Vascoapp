@@ -22,7 +22,7 @@ class SoundFeedback(context: Context) : AutoCloseable {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
             if (sampleId == soundId) loaded = status == 0
         }
-        soundId = soundPool.load(context, R.raw.ui_tick, 1)
+        soundId = soundPool.load(context, R.raw.ui_click, 1)
     }
 
     fun play(enabled: Boolean) {

@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import br.com.crvg.newsapp.domain.util.CountdownFormatter
+import br.com.crvg.newsapp.domain.util.TransferTracker
+import br.com.crvg.newsapp.domain.util.PressConferenceDigest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,12 +45,14 @@ import br.com.crvg.newsapp.ui.vm.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarHostState, heroVisible: Boolean, onOpen: (String) -> Unit) {
+fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarHostState, heroVisible: Boolean, playClick: () -> Unit, onOpen: (String) -> Unit) {
     val p = LocalClubPalette.current
     val syncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::syncNow, modifier = Modifier.fillMaxSize()) {
+    val transfers = remember(state.visibleArticles) { TransferTracker.group(state.visibleArticles) }
+    val digest = remember(state.visibleArticles) { PressConferenceDigest.create(state.visibleArticles) }
+    PullToRefreshBox(isRefreshing = syncing, onRefresh = { playClick(); viewModel.syncNow() }, modifier = Modifier.fillMaxSize()) {
     LazyColumn(contentPadding = screenContentPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -81,7 +85,7 @@ fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarH
                             Text(label, color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    IconButton(onClick = viewModel::syncNow) {
+                    IconButton(onClick = { playClick(); viewModel.syncNow() }) {
                         Icon(Icons.Default.Refresh, "Sincronizar", tint = p.textSecondary)
                     }
                 }
@@ -102,7 +106,7 @@ fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarH
                 NewsCategory.entries.forEach { category ->
                     val selected = state.selectedCategory == category
                     val available = (state.categoryCounts[category] ?: 0) > 0
-                    Surface(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.selectCategory(category) }, enabled = true,
+                    Surface(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); playClick(); viewModel.selectCategory(category) }, enabled = true,
                         shape = CircleShape, color = if (selected) p.accent else p.surface,
                         border = BorderStroke(1.dp, if (selected) p.accent else p.border)) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -116,6 +120,8 @@ fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarH
                 }
             }
         }
+        if (transfers.isNotEmpty()) item { TransferTrackerSection(transfers) }
+        digest?.let { item { PressConferenceDigestCard(it) } }
         if (state.visibleArticles.isEmpty()) {
             if (syncing) item { FeedLoadingSkeletons() }
             else item {
@@ -132,7 +138,7 @@ fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarH
                     }
                 }
             }) {
-                NewsCard(article, state.now, { onOpen(article.id) }) {
+                NewsCard(article, state.now, { onOpen(article.id) }, onShare = playClick) {
                     viewModel.showMessage("Não há aplicativo disponível para compartilhar.")
                 }
             }
@@ -148,4 +154,32 @@ private fun categoryIcon(category: NewsCategory): ImageVector = when (category) 
     NewsCategory.FUTSAL -> Icons.Outlined.SportsHandball
     NewsCategory.AREIA -> Icons.Outlined.Waves
     NewsCategory.OUTRAS -> Icons.Outlined.MoreHoriz
+}
+
+@Composable
+private fun TransferTrackerSection(topics: List<TransferTracker.Topic>) {
+    val p = LocalClubPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Mercado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.textPrimary)
+        topics.forEach { topic ->
+            ClubSurface(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(topic.player, Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Text(topic.stage.name, color = p.accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PressConferenceDigestCard(digest: PressConferenceDigest.Digest) {
+    val p = LocalClubPalette.current
+    ClubSurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Coletiva", color = p.accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(digest.articles.first().title, color = p.textPrimary, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+            if (digest.sourceCount >= 2) Text("Em ${digest.sourceCount} fontes", color = p.textSecondary, style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
