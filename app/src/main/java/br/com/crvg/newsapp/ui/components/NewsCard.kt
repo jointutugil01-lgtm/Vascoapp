@@ -48,6 +48,13 @@ fun NewsCard(article: NewsArticle, now: Long, onClick: () -> Unit, onShareError:
                 )
                 if (!imageLoaded) Text(portalMonogram(article.sourceName), color = p.textSecondary, style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (article.isVideo) Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
+                    shape = RoundedCornerShape(8.dp), color = p.surface.copy(alpha = 0.9f)
+                ) {
+                    Text("▶ VÍDEO", Modifier.padding(horizontal = 6.dp, vertical = 3.dp), color = p.accent,
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {

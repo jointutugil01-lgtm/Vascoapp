@@ -22,7 +22,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
     indices = [
         Index("normalizedTitle"), Index(value = ["normalizedUrl"], unique = true),
         Index("sourceId"), Index("category"), Index("publishedAt"),
-        Index("isRead"), Index("isFavorite"), Index("isDismissed")
+        Index("isRead"), Index("isDismissed")
     ]
 )
 data class NewsArticleEntity(
@@ -44,6 +44,6 @@ data class NewsArticleEntity(
     val publishedAt: Long,
     val fetchedAt: Long,
     @ColumnInfo(defaultValue = "0") val isRead: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val isDismissed: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isDismissed: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val isVideo: Boolean = false
 )

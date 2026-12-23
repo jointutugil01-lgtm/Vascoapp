@@ -9,7 +9,8 @@ import java.util.Locale
  * for deterministic filtering without adding network work to feed rendering.
  */
 object ImageUrlFilter {
-    private val blockedMarkers = listOf("google_news", "google-news", "favicon", "logo", "default", "placeholder")
+    private val blockedMarkers = listOf("google_news", "google-news")
+    private val genericAssetName = Regex("(?i)(?:^|[/_-])(favicon|logo|default|placeholder)(?:[/_.?-]|$)")
     private val squareDimensions = Regex("""(?i)(?:^|[/=_-])(\d{1,3})x(\d{1,3})(?:[/_.?&=-]|$)""")
     private val googleSizedIcon = Regex("""(?i)(?:=|[?&])s(\d{1,3})(?:-c|&|$)""")
     private val googleSizedPair = Regex("""(?i)(?:=|[?&])w(\d{1,3})-h(\d{1,3})(?:-|&|$)""")
@@ -29,7 +30,7 @@ object ImageUrlFilter {
             host == "googleusercontent.com" || host.endsWith(".googleusercontent.com")) return null
 
         val fingerprint = (host + uri.rawPath.orEmpty() + "?" + uri.rawQuery.orEmpty()).lowercase(Locale.ROOT)
-        if (blockedMarkers.any(fingerprint::contains)) return null
+        if (blockedMarkers.any(fingerprint::contains) || genericAssetName.containsMatchIn(uri.rawPath.orEmpty())) return null
         if (isTinySquareIcon(uri, fingerprint)) return null
         return candidate
     }

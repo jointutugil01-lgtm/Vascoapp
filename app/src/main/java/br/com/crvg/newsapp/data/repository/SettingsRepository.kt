@@ -44,6 +44,7 @@ class SettingsRepository(private val database: ClubNewsDatabase) {
     suspend fun setNotifyCategories(categories: Set<NewsCategory>) = update { it.copy(notifyCategories = categories.toSet()) }
     suspend fun setMutedKeywords(keywords: List<String>) = update { it.copy(mutedKeywords = keywords.map(String::trim).filter(String::isNotEmpty).distinct()) }
     suspend fun setThemePreset(preset: ThemePreset) = update { it.copy(themePreset = preset) }
+    suspend fun setSubtleSoundsEnabled(enabled: Boolean) = update { it.copy(subtleSoundsEnabled = enabled) }
     suspend fun setSyncMode(mode: SyncMode) = update { it.copy(syncMode = mode) }
     suspend fun recordSync(time: Long, status: SyncStatus, error: String?) { dao.recordSync(time, status, error?.take(500)) }
 }

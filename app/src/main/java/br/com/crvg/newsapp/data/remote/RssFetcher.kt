@@ -21,7 +21,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?)
+data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?, val isVideo: Boolean = false)
 sealed interface FeedFetchResult {
     val source: NewsSource
     data class Success(override val source: NewsSource, val items: List<RssItem>) : FeedFetchResult
@@ -36,17 +36,21 @@ class RssFetcher(private val client: OkHttpClient) {
                 if (!response.isSuccessful) throw IOException("HTTP " + response.code)
                 val body = response.body ?: throw IOException("Resposta vazia")
                 val base = response.request.url
-                val doc = Jsoup.parse(body.byteStream(), null, base.toString(), Parser.xmlParser())
-                val items = doc.getElementsByTag("item")
-                val entries = if (items.isNotEmpty()) items else doc.getElementsByTag("entry")
-                if (entries.isEmpty() && doc.select("rss, feed, rdf|RDF").isEmpty()) throw IOException("Formato RSS/Atom inválido")
                 val now = System.currentTimeMillis()
-                FeedFetchResult.Success(source, entries.take(200).mapNotNull { parseEntry(it, base.toString(), now) })
+                val isYouTube = source.rssUrl.contains("youtube.com/feeds/videos.xml", true)
+                FeedFetchResult.Success(source, parseXml(body.string(), base.toString(), now, isYouTube))
             }
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { FeedFetchResult.Failure(source, e.message?.take(200) ?: "Falha ao consultar fonte") }
     }
-    private fun parseEntry(entry: Element, base: String, now: Long): RssItem? {
+    internal fun parseXml(xml: String, base: String, now: Long, isVideo: Boolean): List<RssItem> {
+        val doc = Jsoup.parse(xml, base, Parser.xmlParser())
+        val items = doc.getElementsByTag("item")
+        val entries = if (items.isNotEmpty()) items else doc.getElementsByTag("entry")
+        if (entries.isEmpty() && doc.select("rss, feed, rdf|RDF").isEmpty()) throw IOException("Formato RSS/Atom inválido")
+        return entries.take(200).mapNotNull { parseEntry(it, base, now, isVideo) }
+    }
+    private fun parseEntry(entry: Element, base: String, now: Long, isVideo: Boolean): RssItem? {
         fun child(vararg names: String) = entry.children().firstOrNull { e -> names.any { it.equals(e.tagName(), true) } }
         fun plain(value: String) = Jsoup.parseBodyFragment(value).text().trim()
         val title = plain(child("title")?.text().orEmpty())
@@ -71,14 +75,14 @@ class RssFetcher(private val client: OkHttpClient) {
             val isImage = tag == "media:thumbnail" ||
                 tag == "media:content" && (type.startsWith("image/") || medium == "image") ||
                 tag == "enclosure" && type.startsWith("image/") || tag == "link" && type.startsWith("image/")
-            if (isImage) element.attr("url").ifBlank { element.attr("href") }.takeIf(String::isNotBlank)?.let { resolveImage(baseUrl, it)?.let(ImageUrlFilter::filter) } else null
+            if (isImage) element.attr("url").ifBlank { element.attr("href") }.takeIf(String::isNotBlank)?.let { checkedImage(baseUrl, it, title) } else null
         }
         val embeddedImage = summaryElement?.let { block ->
             Jsoup.parseBodyFragment(block.text()).selectFirst("img[src], img[data-src]")?.let { img ->
-                resolveImage(baseUrl, img.attr("src").ifBlank { img.attr("data-src") })?.let(ImageUrlFilter::filter)
+                checkedImage(baseUrl, img.attr("src").ifBlank { img.attr("data-src") }, title)
             }
         }
-        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage)
+        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage, isVideo)
     }
     private fun normalizeUrl(value: String) = when {
         value.startsWith("//") -> "https:$value"
@@ -86,6 +90,13 @@ class RssFetcher(private val client: OkHttpClient) {
         else -> value
     }
     private fun resolveImage(base: okhttp3.HttpUrl, value: String) = base.resolve(normalizeUrl(value))?.toString()
+    private fun checkedImage(base: okhttp3.HttpUrl, value: String, title: String): String? {
+        val resolved = resolveImage(base, value) ?: return null
+        return ImageUrlFilter.filter(resolved) ?: run {
+            if (BuildConfig.DEBUG) android.util.Log.d(TAG, "Imagem RSS rejeitada para '$title': $resolved")
+            null
+        }
+    }
     private fun parseDate(value: String): Long? {
         val text = value.trim()
         if (text.isEmpty()) return null

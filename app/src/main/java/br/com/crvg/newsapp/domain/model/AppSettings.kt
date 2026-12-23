@@ -12,6 +12,7 @@ data class AppSettings(
     val notifyCategories: Set<NewsCategory> = setOf(NewsCategory.PROFISSIONAL),
     val mutedKeywords: List<String> = DEFAULT_MUTED_KEYWORDS,
     val themePreset: ThemePreset = ThemePreset.DARK_HOME,
+    val subtleSoundsEnabled: Boolean = false,
     val lastNewsNotifiedAt: Long = 0,
     val lastNewsNotifiedTitle: String? = null,
     val lastNewsClusterNotifiedAt: Long = 0,

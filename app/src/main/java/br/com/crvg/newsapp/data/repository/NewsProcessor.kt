@@ -12,13 +12,16 @@ data class PreparedNews(
     val sourceCoverage: Map<String, Int> = emptyMap()
 )
 class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
+    private val strictClubSources = setOf("espn-futebol", "youtube-futebol-maximo", "youtube-cazetv")
+    private val directVascoSources = setOf("ge-vasco", "netvasco", "youtube-vascotv", "youtube-pedrosa", "youtube-garone", "youtube-avascainos")
     fun prepare(feeds: List<FeedFetchResult.Success>, existing: List<NewsArticle>, mutedKeywords: List<String>, now: Long): PreparedNews {
         val cutoff = now - RssFetcher.MAX_FEED_AGE_MS
         val candidates = feeds.flatMap { feed ->
             feed.items.asSequence().filter { it.publishedAt in cutoff..now }.mapNotNull { item ->
                 val headline = if (feed.source.rssUrl.contains("news.google.com", true)) GoogleHeadlineCleaner.clean(item.title) else null
                 val title = headline?.title ?: item.title
-                if (!StrictClubFilter.accepts(title, item.summary, feed.source.tier) ||
+                if ((feed.source.id in strictClubSources || feed.source.id !in directVascoSources) &&
+                    !StrictClubFilter.accepts(title, item.summary, feed.source.tier) ||
                     mutedFilter.isBlocked(title, item.summary, mutedKeywords) || item.url.toHttpUrlOrNull() == null) return@mapNotNull null
                 val normalizedUrl = ArticleDeduplicator.normalizeUrl(item.url)
                 val score = AntiClickbaitFilter.score(title)
@@ -26,8 +29,9 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                     url = item.url, normalizedUrl = normalizedUrl, imageUrl = ImageUrlFilter.filter(item.imageUrl), sourceId = feed.source.id,
                     sourceName = headline?.outlet ?: feed.source.name, sourceTier = feed.source.tier,
                     category = CategoryClassifier.classify(title, item.summary),
-                    reliability = ReliabilityResolver.resolve(feed.source.tier, score, setOf(feed.source.id), title, item.summary),
-                    clickbaitScore = score, publishedAt = item.publishedAt, fetchedAt = now)
+                    reliability = ReliabilityResolver.resolve(feed.source.tier, score, setOf(feed.source.id), title, item.summary,
+                        isOfficialVascoSource = feed.source.id == "youtube-vascotv"),
+                    clickbaitScore = score, publishedAt = item.publishedAt, fetchedAt = now, isVideo = item.isVideo)
             }.toList()
         }.sortedWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
         val groups = mutableListOf<MutableList<NewsArticle>>()
@@ -47,11 +51,13 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
             if (previous.isNotEmpty()) previous.forEach { old ->
                 val bestTier = (group.map { it.sourceTier } + old.sourceTier).minBy { it.ordinal }
                 val body = listOf(old.summary, old.fullContent.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
-                val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body)
+                val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
+                    isOfficialVascoSource = "youtube-vascotv" in sources)
                 if (resolved != old.reliability) updates[old.id] = resolved
             } else {
                 val best = group.minWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
-                inserts.add(best.copy(reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary)))
+                inserts.add(best.copy(reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary,
+                    isOfficialVascoSource = "youtube-vascotv" in sources)))
                 coverage[best.id] = sources.size.coerceAtLeast(1)
             }
         }

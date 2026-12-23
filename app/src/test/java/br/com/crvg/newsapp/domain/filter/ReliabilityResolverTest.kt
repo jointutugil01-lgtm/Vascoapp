@@ -36,4 +36,9 @@ class ReliabilityResolverTest {
             ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("google"), "Vasco vence no Carioca")
         )
     }
+
+    @Test fun unrelatedNewsFromOtherTrustedSourcesStaysNeutral() {
+        assertEquals(ReliabilityBadge.NEUTRO,
+            ReliabilityResolver.resolve(SourceTier.TIER_1, 0, setOf("ge"), "Vasco vence no Carioca"))
+    }
 }

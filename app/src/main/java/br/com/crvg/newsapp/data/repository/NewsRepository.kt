@@ -25,7 +25,7 @@ class NewsRepository(database: ClubNewsDatabase, private val cache: FeedMemoryCa
         } }
     }
     fun article(id: String): Flow<NewsArticle?> = dao.observeById(id).map { it?.toDomain() }
-    suspend fun clearCache() { dao.clearNonFavorites(); cache.invalidate() }
+    suspend fun clearCache() { dao.clearArticles(); cache.invalidate() }
     suspend fun markAsRead(id: String): NewsArticle? {
         val article = dao.markReadAndGet(id); cache.invalidate(); return article?.toDomain()
     }

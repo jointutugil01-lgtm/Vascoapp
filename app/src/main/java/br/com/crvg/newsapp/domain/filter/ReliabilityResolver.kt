@@ -21,13 +21,10 @@ object ReliabilityResolver {
         clickbaitScore: Int,
         matchedSourceIds: Set<String>,
         title: String = "",
-        body: String = ""
+        body: String = "",
+        isOfficialVascoSource: Boolean = false
     ): ReliabilityBadge {
         if (containsUnconfirmedTransferCue(title, body)) return ReliabilityBadge.RUMOR
-        return when {
-            tier == SourceTier.TIER_1 || matchedSourceIds.size >= 2 -> ReliabilityBadge.CONFIRMADO
-            tier == SourceTier.TIER_2 && !AntiClickbaitFilter.isHigh(clickbaitScore) -> ReliabilityBadge.SETORISTA
-            else -> ReliabilityBadge.NEUTRO
-        }
+        return if (isOfficialVascoSource) ReliabilityBadge.OFICIAL else ReliabilityBadge.NEUTRO
     }
 }

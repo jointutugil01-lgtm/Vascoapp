@@ -44,11 +44,11 @@ class ClubFiltersTest {
         assertFalse(ArticleDeduplicator.isDuplicate("https://a.test", "Vasco vence", "https://b.test", "Time treina"))
     }
 
-    @Test fun reliabilityHonorsConfirmationBeforeClickbait() {
-        assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_1, 100, setOf("a")))
-        assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_3, 100, setOf("a", "b")))
-        assertEquals(ReliabilityBadge.SETORISTA, ReliabilityResolver.resolve(SourceTier.TIER_2, 49, setOf("a")))
-        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_2, 50, setOf("a")))
+    @Test fun onlyOfficialSourcesAndExplicitRumorsReceiveStatusBadges() {
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_1, 100, setOf("a")))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_3, 100, setOf("a", "b")))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_2, 49, setOf("a")))
+        assertEquals(ReliabilityBadge.OFICIAL, ReliabilityResolver.resolve(SourceTier.TIER_1, 0, setOf("vascotv"), isOfficialVascoSource = true))
         assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("a")))
         assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(
             SourceTier.TIER_3, 0, setOf("a"), "Vasco negocia reforço"

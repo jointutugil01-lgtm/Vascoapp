@@ -22,6 +22,8 @@ class ImageUrlFilterTest {
 
     @Test fun keepsRealEditorialPhotographyUrls() {
         assertNotNull(ImageUrlFilter.filter("https://cdn.publisher.test/2026/12/vasco-em-campo-1200x675.webp"))
+        assertNotNull(ImageUrlFilter.filter("https://i.ytimg.com/vi/abc123/hqdefault.jpg"))
+        assertNotNull(ImageUrlFilter.filter("https://i.ytimg.com/vi/abc123/maxresdefault.jpg"))
         assertTrue(ImageUrlFilter.isGoogleNewsUrl("https://news.google.com/rss/articles/CBMi-example"))
     }
 }

@@ -20,7 +20,7 @@ import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 
 @Composable
-fun SettingsSourcesScreen(state: MainUiState, viewModel: MainViewModel) {
+fun SettingsScreen(state: MainUiState, viewModel: MainViewModel) {
     var timePicker by rememberSaveable { mutableStateOf<String?>(null) }
     val settings = state.settings
     LazyColumn(contentPadding = screenContentPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -37,6 +37,14 @@ fun SettingsSourcesScreen(state: MainUiState, viewModel: MainViewModel) {
                 ThemePreset.entries.forEach { preset ->
                     FilterChip(selected = settings.themePreset == preset, onClick = { viewModel.setTheme(preset) },
                         label = { Text(preset.label(), maxLines = 1) })
+                }
+            }
+        }
+        item { SectionTitle("Sons sutis") }
+        item {
+            ClubSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    SwitchRow("Sons sutis", settings.subtleSoundsEnabled, viewModel::setSubtleSoundsEnabled)
                 }
             }
         }
