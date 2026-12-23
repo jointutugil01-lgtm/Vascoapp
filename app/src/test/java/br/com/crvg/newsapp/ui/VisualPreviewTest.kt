@@ -1,5 +1,6 @@
 package br.com.crvg.newsapp.ui
 
+import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "w392dp-h805dp-mdpi")
+@Config(sdk = [33], qualifiers = "w392dp-h805dp-mdpi", application = Application::class)
 class VisualPreviewTest {
     @get:Rule val compose = createComposeRule()
 
