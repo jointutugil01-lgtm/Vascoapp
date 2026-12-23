@@ -9,7 +9,6 @@ import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.NewsSource
-import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 data class MainUiState(
     val articles: List<NewsArticle> = emptyList(),
@@ -128,19 +126,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticle>> = container.news.getUnreadSince(epochMs)
 
-    fun addMatch(opponent: String, competition: String, kickoff: Long, channel: String?, venue: String?, isHome: Boolean, onSaved: () -> Unit) =
-        action(onSaved) {
-            require(opponent.isNotBlank() && competition.isNotBlank() && kickoff > System.currentTimeMillis())
-            val event = MatchEvent(
-                id = UUID.randomUUID().toString(), opponent = opponent.trim(), competition = competition.trim(),
-                kickoffEpochMs = kickoff, broadcastChannel = channel?.trim()?.takeIf(String::isNotEmpty),
-                venue = venue?.trim()?.takeIf(String::isNotEmpty), updatedAt = System.currentTimeMillis(), isHome = isHome
-            )
-            container.matches.upsert(event)
-            container.scheduler.scheduleMatchAlert(event)
-        }
-
     fun setTheme(preset: ThemePreset) = action { container.settings.setThemePreset(preset) }
+    fun setSubtleSoundsEnabled(enabled: Boolean) = action { container.settings.setSubtleSoundsEnabled(enabled) }
 
     fun setNotification(category: NewsCategory, enabled: Boolean) =
         action { container.settings.setCategoryNotification(category, enabled) }
@@ -148,18 +135,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun setQuietEnabled(enabled: Boolean) = action { container.settings.setQuietEnabled(enabled) }
     fun setQuietStart(minute: Int) = action { container.settings.setQuietStart(minute) }
     fun setQuietEnd(minute: Int) = action { container.settings.setQuietEnd(minute) }
-    fun addKeyword(keyword: String) = action { container.settings.addMutedKeyword(keyword) }
-    fun removeKeyword(keyword: String) = action { container.settings.removeMutedKeyword(keyword) }
-
-    fun saveSource(source: NewsSource?, name: String, url: String, tier: SourceTier, onSaved: () -> Unit) =
-        action(onSaved) {
-            if (source == null) container.sources.add(name, url, tier)
-            else container.sources.update(source.copy(name = name, rssUrl = url, tier = tier))
-        }
-
-    fun deleteSource(source: NewsSource) = action { container.sources.delete(source) }
-    fun setSourceEnabled(id: String, enabled: Boolean) = action { container.sources.setEnabled(id, enabled) }
-
     fun syncNow() {
         container.scheduler.triggerImmediateSync()
         messages.value = "Sincronização solicitada."

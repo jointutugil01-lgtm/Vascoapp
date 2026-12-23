@@ -18,6 +18,7 @@ data class AppSettingsEntity(
     @ColumnInfo(defaultValue = "'[\"PROFISSIONAL\"]'") val notifyCategories: Set<NewsCategory> = setOf(NewsCategory.PROFISSIONAL),
     @ColumnInfo(defaultValue = "'[\"bet\",\"betano\",\"apostas\",\"cassino\",\"odds\"]'") val mutedKeywords: List<String> = AppSettings.DEFAULT_MUTED_KEYWORDS,
     @ColumnInfo(defaultValue = "'DARK_HOME'") val themePreset: ThemePreset = ThemePreset.DARK_HOME,
+    @ColumnInfo(defaultValue = "0") val subtleSoundsEnabled: Boolean = false,
     @ColumnInfo(defaultValue = "0") val lastNewsNotifiedAt: Long = 0,
     val lastNewsNotifiedTitle: String? = null,
     @ColumnInfo(defaultValue = "0") val lastNewsClusterNotifiedAt: Long = 0,

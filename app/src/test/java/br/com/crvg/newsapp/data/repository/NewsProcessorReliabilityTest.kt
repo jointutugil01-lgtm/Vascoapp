@@ -32,4 +32,20 @@ class NewsProcessorReliabilityTest {
     @Test fun explicitTransferSearchBecomesRumorDuringIngestion() {
         assertEquals(ReliabilityBadge.RUMOR, prepare("Vasco volta a procurar o Cruzeiro por Fabrício Bruno"))
     }
+
+    @Test fun genericTierOneSourceDoesNotReceiveAnOfficialBadge() {
+        val now = 1_800_000_000_000L
+        val source = NewsSource("ge", "ge · Vasco", "https://ge.test/rss", SourceTier.TIER_1)
+        val feed = FeedFetchResult.Success(source, listOf(RssItem("Vasco vence no Carioca", "", "https://ge.test/story", now - 1_000, null)))
+        assertEquals(ReliabilityBadge.NEUTRO, NewsProcessor(MutedKeywordsFilter()).prepare(listOf(feed), emptyList(), emptyList(), now).newArticles.single().reliability)
+    }
+
+    @Test fun vascoTvReceivesOfficialBadgeWhenThereIsNoRumorCue() {
+        val now = 1_800_000_000_000L
+        val source = NewsSource("youtube-vascotv", "VascoTV", "https://youtube.test/feed", SourceTier.TIER_1)
+        val feed = FeedFetchResult.Success(source, listOf(RssItem("Bastidores da vitória", "", "https://youtube.test/video", now - 1_000, null, true)))
+        val article = NewsProcessor(MutedKeywordsFilter()).prepare(listOf(feed), emptyList(), emptyList(), now).newArticles.single()
+        assertEquals(ReliabilityBadge.OFICIAL, article.reliability)
+        org.junit.Assert.assertTrue(article.isVideo)
+    }
 }

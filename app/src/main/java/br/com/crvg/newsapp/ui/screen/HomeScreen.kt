@@ -116,9 +116,12 @@ fun HomeScreen(state: MainUiState, viewModel: MainViewModel, snackbar: SnackbarH
                 }
             }
         }
-        if (state.visibleArticles.isEmpty()) item {
-            Text(if (state.selectedCategory == null) "Nenhuma notícia disponível. Puxe para atualizar."
-                else "Nenhuma notícia nesta categoria.", color = p.textSecondary, modifier = Modifier.padding(vertical = 20.dp))
+        if (state.visibleArticles.isEmpty()) {
+            if (syncing) item { FeedLoadingSkeletons() }
+            else item {
+                Text(if (state.selectedCategory == null) "Nenhuma notícia disponível. Puxe para atualizar."
+                    else "Nenhuma notícia nesta categoria.", color = p.textSecondary, modifier = Modifier.padding(vertical = 20.dp))
+            }
         }
         items(state.visibleArticles, key = { it.id }) { article ->
             SwipeToDismissBox(onDismiss = {

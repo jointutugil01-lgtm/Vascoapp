@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.ui.navigation
 
 import android.net.Uri
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.*
+import br.com.crvg.newsapp.ui.components.SoundFeedback
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
 import br.com.crvg.newsapp.ui.screen.*
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
@@ -40,7 +43,7 @@ private data class Tab(val label: String, val icon: ImageVector)
 private val tabs = listOf(Tab("Notícias", Icons.Outlined.Newspaper), Tab("Jogos", Icons.Outlined.SportsSoccer), Tab("Ajustes", Icons.Outlined.Settings))
 
 @Composable
-private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, onNavigate: (Int) -> Unit) {
+private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, playSound: () -> Unit, onNavigate: (Int) -> Unit) {
     val p = LocalClubPalette.current
     val shape = RoundedCornerShape(28.dp)
     val haptic = LocalHapticFeedback.current
@@ -51,7 +54,7 @@ private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, onNavigate: (
             tabs.forEachIndexed { index, tab ->
                 val selected = selectedPage == index
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(if (selected) p.accentSoft else p.glass.copy(alpha = 0f))
-                    .clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onNavigate(index) }.padding(vertical = 8.dp),
+                    .clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); playSound(); onNavigate(index) }.padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Icon(tab.icon, contentDescription = null, tint = if (selected) p.accent else p.textSecondary, modifier = Modifier.size(22.dp))
                     Text(tab.label, color = if (selected) p.accent else p.textSecondary, fontSize = 11.sp,
@@ -64,6 +67,9 @@ private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, onNavigate: (
 
 @Composable
 fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
+    val context = LocalContext.current
+    val soundFeedback = remember(context.applicationContext) { SoundFeedback(context.applicationContext) }
+    DisposableEffect(soundFeedback) { onDispose { soundFeedback.close() } }
     val nav = rememberNavController()
     val hazeState = remember { HazeState() }
     val entry by nav.currentBackStackEntryAsState()
@@ -84,10 +90,17 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                         beyondViewportPageCount = 1) { page ->
                         when (page) {
                             0 -> HomeScreen(state, viewModel, snackbar, heroVisible = !reader && pager.currentPage == 0) { id ->
-                                viewModel.openArticle(id) { nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true } }
+                                val article = state.articles.firstOrNull { it.id == id }
+                                viewModel.openArticle(id) {
+                                    soundFeedback.play(state.settings.subtleSoundsEnabled)
+                                    if (article?.isVideo == true) {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url))) }
+                                            .onFailure { viewModel.showMessage("Não foi possível abrir o vídeo.") }
+                                    } else nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
+                                }
                             }
                             1 -> MatchesScreen(state)
-                            2 -> SettingsSourcesScreen(state, viewModel)
+                            2 -> SettingsScreen(state, viewModel)
                             else -> Unit
                         }
                     }
@@ -97,7 +110,9 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                 }
             }
             if (!reader) Box(Modifier.align(Alignment.BottomCenter)) {
-                ClubBottomBar(pager.currentPage, hazeState) { page -> scope.launch { pager.animateScrollToPage(page) } }
+                ClubBottomBar(pager.currentPage, hazeState, { soundFeedback.play(state.settings.subtleSoundsEnabled) }) { page ->
+                    scope.launch { pager.animateScrollToPage(page) }
+                }
             }
         }
     }

@@ -40,13 +40,12 @@ fun StatusDot(color: Color, modifier: Modifier = Modifier) {
 
 @Composable
 fun ReliabilityLabel(badge: ReliabilityBadge) {
-    if (badge == ReliabilityBadge.NEUTRO) return
+    if (badge != ReliabilityBadge.OFICIAL && badge != ReliabilityBadge.RUMOR) return
     val palette = LocalClubPalette.current
     val color = when (badge) {
-        ReliabilityBadge.CONFIRMADO -> palette.confirmed
-        ReliabilityBadge.SETORISTA -> palette.setorista
+        ReliabilityBadge.OFICIAL -> palette.confirmed
+        ReliabilityBadge.CONFIRMADO, ReliabilityBadge.SETORISTA, ReliabilityBadge.NEUTRO -> palette.textSecondary
         ReliabilityBadge.RUMOR -> palette.rumor
-        ReliabilityBadge.NEUTRO -> palette.textSecondary
     }
     Surface(shape = CircleShape, color = color.copy(alpha = 0.12f)) {
         Text(

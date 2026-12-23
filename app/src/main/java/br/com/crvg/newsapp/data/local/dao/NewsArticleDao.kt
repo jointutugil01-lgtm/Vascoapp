@@ -19,9 +19,6 @@ interface NewsArticleDao {
     @Query("SELECT * FROM news_articles WHERE category = :category AND isDismissed = 0 ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
     fun observeCategory(category: NewsCategory): Flow<List<NewsArticleEntity>>
 
-    @Query("SELECT * FROM news_articles WHERE isFavorite = 1 AND isDismissed = 0 ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
-    fun observeFavorites(): Flow<List<NewsArticleEntity>>
-
     @Query("SELECT * FROM news_articles WHERE isRead = 0 AND isDismissed = 0 AND publishedAt >= :epochMs ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticleEntity>>
 
@@ -58,9 +55,6 @@ interface NewsArticleDao {
         return getById(articleId)
     }
 
-    @Query("UPDATE news_articles SET isFavorite = :favorite WHERE id = :articleId")
-    suspend fun setFavorite(articleId: String, favorite: Boolean): Int
-
     @Query("UPDATE news_articles SET isDismissed = 1 WHERE id = :articleId")
     suspend fun dismissNews(articleId: String): Int
 
@@ -70,12 +64,12 @@ interface NewsArticleDao {
     @Query("UPDATE news_articles SET fullContent = :content, fullContentFetchedAt = :fetchedAt WHERE id = :articleId")
     suspend fun setFullContent(articleId: String, content: String?, fetchedAt: Long?): Int
 
-    @Query("UPDATE news_articles SET fullContent = NULL, fullContentFetchedAt = NULL WHERE fullContentFetchedAt < :cutoff AND isFavorite = 0")
+    @Query("UPDATE news_articles SET fullContent = NULL, fullContentFetchedAt = NULL WHERE fullContentFetchedAt < :cutoff")
     suspend fun clearExpiredContent(cutoff: Long): Int
 
     @Query("DELETE FROM news_articles WHERE publishedAt < :cutoff")
     suspend fun deleteExpired(cutoff: Long): Int
 
-    @Query("DELETE FROM news_articles WHERE isFavorite = 0")
-    suspend fun clearNonFavorites(): Int
+    @Query("DELETE FROM news_articles")
+    suspend fun clearArticles(): Int
 }

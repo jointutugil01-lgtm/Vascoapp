@@ -16,7 +16,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
 
-@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 6, exportSchema = false)
+@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 7, exportSchema = false)
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun newsArticleDao(): NewsArticleDao
@@ -73,10 +73,61 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 """.trimIndent())
             }
         }
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE news_articles_wave1 (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        normalizedTitle TEXT NOT NULL,
+                        summary TEXT NOT NULL,
+                        fullContent TEXT,
+                        fullContentFetchedAt INTEGER,
+                        url TEXT NOT NULL,
+                        normalizedUrl TEXT NOT NULL,
+                        imageUrl TEXT,
+                        sourceId TEXT,
+                        sourceName TEXT NOT NULL,
+                        sourceTier TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        reliability TEXT NOT NULL,
+                        clickbaitScore INTEGER NOT NULL,
+                        publishedAt INTEGER NOT NULL,
+                        fetchedAt INTEGER NOT NULL,
+                        isRead INTEGER NOT NULL DEFAULT 0,
+                        isDismissed INTEGER NOT NULL DEFAULT 0,
+                        isVideo INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY(sourceId) REFERENCES news_sources(id) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO news_articles_wave1 (
+                        id, title, normalizedTitle, summary, fullContent, fullContentFetchedAt, url, normalizedUrl,
+                        imageUrl, sourceId, sourceName, sourceTier, category, reliability, clickbaitScore,
+                        publishedAt, fetchedAt, isRead, isDismissed, isVideo
+                    )
+                    SELECT id, title, normalizedTitle, summary, fullContent, fullContentFetchedAt, url, normalizedUrl,
+                        imageUrl, sourceId, sourceName, sourceTier, category,
+                        CASE reliability WHEN 'CONFIRMADO' THEN 'NEUTRO' WHEN 'SETORISTA' THEN 'NEUTRO' ELSE reliability END,
+                        clickbaitScore, publishedAt, fetchedAt, isRead, isDismissed, 0
+                    FROM news_articles
+                """.trimIndent())
+                db.execSQL("DROP TABLE news_articles")
+                db.execSQL("ALTER TABLE news_articles_wave1 RENAME TO news_articles")
+                db.execSQL("CREATE INDEX index_news_articles_normalizedTitle ON news_articles(normalizedTitle)")
+                db.execSQL("CREATE UNIQUE INDEX index_news_articles_normalizedUrl ON news_articles(normalizedUrl)")
+                db.execSQL("CREATE INDEX index_news_articles_sourceId ON news_articles(sourceId)")
+                db.execSQL("CREATE INDEX index_news_articles_category ON news_articles(category)")
+                db.execSQL("CREATE INDEX index_news_articles_publishedAt ON news_articles(publishedAt)")
+                db.execSQL("CREATE INDEX index_news_articles_isRead ON news_articles(isRead)")
+                db.execSQL("CREATE INDEX index_news_articles_isDismissed ON news_articles(isDismissed)")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN subtleSoundsEnabled INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         @Volatile private var instance: ClubNewsDatabase? = null
         fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .addCallback(SeedCallback()).build().also { instance = it }
         }
     }
@@ -91,11 +142,13 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 DefaultSources.all.forEach { s ->
                     db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
                         arrayOf(s.id, s.name, s.rssUrl, s.tier.name))
+                    db.execSQL("UPDATE news_sources SET name = ?, tier = ? WHERE id = ?", arrayOf(s.name, s.tier.name, s.id))
                 }
                 db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'google-vasco'",
                     arrayOf(DefaultSources.all.first { it.id == "google-vasco" }.rssUrl))
-                db.execSQL("UPDATE news_sources SET tier = 'TIER_1' WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas'")
-                db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId IN (SELECT id FROM news_sources WHERE tier = 'TIER_1' AND rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas')")
+                db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'ge-vasco'",
+                    arrayOf(DefaultSources.all.first { it.id == "ge-vasco" }.rssUrl))
+                db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId = 'ge-vasco'")
                 db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1", arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
                 cleanArticles(db); seedMatches(db)
                 db.execSQL("DELETE FROM news_articles WHERE publishedAt < ?", arrayOf(System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000))
@@ -112,19 +165,19 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 }
             }
             remove.forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it)) }
-            data class Row(val id: String, val url: String, val read: Int, val favorite: Int, val dismissed: Int)
+            data class Row(val id: String, val url: String, val read: Int, val dismissed: Int)
             val groups = linkedMapOf<String, MutableList<Row>>()
-            db.query("SELECT id, url, isRead, isFavorite, isDismissed FROM news_articles ORDER BY isFavorite DESC, isRead DESC, publishedAt DESC, id").use { c ->
+            db.query("SELECT id, url, isRead, isDismissed FROM news_articles ORDER BY isRead DESC, publishedAt DESC, id").use { c ->
                 while (c.moveToNext()) {
-                    val row = Row(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3), c.getInt(4))
+                    val row = Row(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3))
                     groups.getOrPut(ShareFormatter.normalizeUrl(row.url)) { mutableListOf() }.add(row)
                 }
             }
             groups.forEach { (url, rows) ->
                 val keep = rows.first()
                 rows.drop(1).forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it.id)) }
-                db.execSQL("UPDATE news_articles SET normalizedUrl = ?, isRead = ?, isFavorite = ?, isDismissed = ? WHERE id = ?",
-                    arrayOf(url, rows.maxOf { it.read }, rows.maxOf { it.favorite }, rows.minOf { it.dismissed }, keep.id))
+                db.execSQL("UPDATE news_articles SET normalizedUrl = ?, isRead = ?, isDismissed = ? WHERE id = ?",
+                    arrayOf(url, rows.maxOf { it.read }, rows.minOf { it.dismissed }, keep.id))
             }
         }
         private fun seedMatches(db: SupportSQLiteDatabase) {
