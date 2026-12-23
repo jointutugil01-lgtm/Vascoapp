@@ -1,0 +1,27 @@
+package br.com.crvg.newsapp.data.local.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import br.com.crvg.newsapp.domain.model.AppSettings
+import br.com.crvg.newsapp.domain.model.NewsCategory
+import br.com.crvg.newsapp.domain.model.SyncMode
+import br.com.crvg.newsapp.domain.model.SyncStatus
+import br.com.crvg.newsapp.domain.model.ThemePreset
+
+@Entity(tableName = "app_settings")
+data class AppSettingsEntity(
+    @PrimaryKey val id: Int = AppSettings.SINGLETON_ID,
+    @ColumnInfo(defaultValue = "1") val quietHoursEnabled: Boolean = true,
+    @ColumnInfo(defaultValue = "1380") val quietStartMinute: Int = 1380,
+    @ColumnInfo(defaultValue = "420") val quietEndMinute: Int = 420,
+    @ColumnInfo(defaultValue = "'NORMAL'") val syncMode: SyncMode = SyncMode.NORMAL,
+    @ColumnInfo(defaultValue = "0") val lastSyncEpochMs: Long = 0,
+    @ColumnInfo(defaultValue = "'IDLE'") val lastSyncStatus: SyncStatus = SyncStatus.IDLE,
+    val lastSyncError: String? = null,
+    @ColumnInfo(defaultValue = "'[\"PROFISSIONAL\"]'")
+    val notifyCategories: Set<NewsCategory> = setOf(NewsCategory.PROFISSIONAL),
+    @ColumnInfo(defaultValue = "'[\"bet\",\"betano\",\"apostas\",\"cassino\",\"odds\"]'")
+    val mutedKeywords: List<String> = AppSettings.DEFAULT_MUTED_KEYWORDS,
+    @ColumnInfo(defaultValue = "'DARK_HOME'") val themePreset: ThemePreset = ThemePreset.DARK_HOME
+)

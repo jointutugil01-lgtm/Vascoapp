@@ -1,0 +1,53 @@
+package br.com.crvg.newsapp.domain.filter
+
+import br.com.crvg.newsapp.domain.model.NewsCategory
+import br.com.crvg.newsapp.domain.model.ReliabilityBadge
+import br.com.crvg.newsapp.domain.model.SourceTier
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ClubFiltersTest {
+    @Test fun strictFilterUsesNormalizedTokens() {
+        assertTrue(StrictClubFilter.accepts("Gigante da Colina vence", ""))
+        assertTrue(StrictClubFilter.accepts("Cruz-maltino", "CRVG vence"))
+        assertTrue(StrictClubFilter.accepts("Notícias", "Torcida cruzmaltina"))
+        assertFalse(StrictClubFilter.accepts("Vascão vence", "Outro clube"))
+        assertFalse(StrictClubFilter.accepts("Vasconcelos", "Notícia"))
+    }
+
+    @Test fun categoryUsesKeywordsAndPriority() {
+        assertEquals(NewsCategory.BASE, CategoryClassifier.classify("Vasco Sub20 vence", ""))
+        assertEquals(NewsCategory.FEMININO, CategoryClassifier.classify("Vasco feminino vence", ""))
+        assertEquals(NewsCategory.AREIA, CategoryClassifier.classify("Vasco futebol de areia", ""))
+        assertEquals(NewsCategory.PROFISSIONAL, CategoryClassifier.classify("Vasco anuncia novidade", ""))
+        assertEquals(NewsCategory.PROFISSIONAL, CategoryClassifier.classify("Profissional base", ""))
+    }
+
+    @Test fun clickbaitIsCappedAndThresholdIsInclusive() {
+        assertEquals(100, AntiClickbaitFilter.score("BOMBA URGENTE VEJA QUEM!!!"))
+        assertEquals(50, AntiClickbaitFilter.score("VASCO!!"))
+        assertTrue(AntiClickbaitFilter.isHigh(50))
+        assertFalse(AntiClickbaitFilter.isHigh(49))
+        assertEquals(0, AntiClickbaitFilter.score("Vasco vence partida"))
+    }
+
+    @Test fun deduplicationNormalizesTrackingAndTitles() {
+        val url = ArticleDeduplicator.normalizeUrl("https://EXAMPLE.com:443/news/?utm_source=x&x=1&fbclid=y#part")
+        assertEquals("https://example.com/news?x=1", url)
+        assertEquals(64, ArticleDeduplicator.articleId(url).length)
+        assertEquals(1.0, ArticleDeduplicator.titleSimilarity("Vasco vence!", "vasco vence"), 0.0)
+        assertEquals(0.0, ArticleDeduplicator.titleSimilarity("", ""), 0.0)
+        assertTrue(ArticleDeduplicator.isDuplicate("https://a.test/?utm_x=1", "A", "https://a.test", "B"))
+        assertFalse(ArticleDeduplicator.isDuplicate("https://a.test", "Vasco vence", "https://b.test", "Time treina"))
+    }
+
+    @Test fun reliabilityHonorsConfirmationBeforeClickbait() {
+        assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_1, 100, setOf("a")))
+        assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_3, 100, setOf("a", "b")))
+        assertEquals(ReliabilityBadge.SETORISTA, ReliabilityResolver.resolve(SourceTier.TIER_2, 49, setOf("a")))
+        assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(SourceTier.TIER_2, 50, setOf("a")))
+        assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("a")))
+    }
+}
