@@ -57,6 +57,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.robolectric)
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.39.0")
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
