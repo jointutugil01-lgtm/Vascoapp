@@ -21,7 +21,6 @@ import java.util.Locale
 
 class NotificationHelper(private val context: Context) {
     private val appName get() = context.getString(R.string.app_name)
-
     init {
         val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
         manager.createNotificationChannels(listOf(
@@ -29,59 +28,42 @@ class NotificationHelper(private val context: Context) {
             NotificationChannel(NEWS_CHANNEL, "Notícias", NotificationManager.IMPORTANCE_DEFAULT)
         ))
     }
-
     private fun allowed(settings: AppSettings, now: Long, channelId: String): Boolean {
         if (QuietHoursPolicy.isQuiet(now, settings.quietHoursEnabled, settings.quietStartMinute, settings.quietEndMinute)) return false
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
         if (manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
-
     fun notifyNews(article: NewsArticle, settings: AppSettings, now: Long): Boolean {
         if (article.category !in settings.notifyCategories || !allowed(settings, now, NEWS_CHANNEL)) return false
-        val builder = NotificationCompat.Builder(context, NEWS_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setSubText(appName)
-            .setContentTitle(article.title)
-            .setContentText(article.sourceName)
-            .setAutoCancel(true)
+        val builder = NotificationCompat.Builder(context, NEWS_CHANNEL).setSmallIcon(R.drawable.ic_notification)
+            .setSubText(appName).setContentTitle(article.title).setContentText(article.sourceName)
+            .setAutoCancel(true).setGroup(NEWS_GROUP).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         launchIntent()?.let { builder.setContentIntent(it) }
         return post("news:" + article.id, builder)
     }
-
     fun notifyMatch(event: MatchEvent, settings: AppSettings, now: Long): Boolean {
         if (!allowed(settings, now, MATCH_CHANNEL)) return false
         val kickoff = TIME_FORMAT.format(Instant.ofEpochMilli(event.kickoffEpochMs))
         val detail = event.competition + " · " + (event.broadcastChannel ?: "Transmissão não confirmada")
-        val builder = NotificationCompat.Builder(context, MATCH_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setSubText(appName)
-            .setContentTitle(event.pairing + " · " + kickoff + " BRT")
-            .setContentText(detail)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
-            .setAutoCancel(true)
+        val builder = NotificationCompat.Builder(context, MATCH_CHANNEL).setSmallIcon(R.drawable.ic_notification)
+            .setSubText(appName).setContentTitle(event.pairing + " · " + kickoff + " BRT").setContentText(detail)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail)).setAutoCancel(true)
         launchIntent()?.let { builder.setContentIntent(it) }
         return post("match:" + event.id, builder)
     }
-
     private fun launchIntent(): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
-
     private fun post(tag: String, builder: NotificationCompat.Builder): Boolean = try {
-        NotificationManagerCompat.from(context).notify(tag, 1, builder.build())
-        true
-    } catch (_: SecurityException) {
-        false
-    }
-
+        NotificationManagerCompat.from(context).notify(tag, 1, builder.build()); true
+    } catch (_: SecurityException) { false }
     companion object {
         const val MATCH_CHANNEL = "match_alerts"
         const val NEWS_CHANNEL = "news_alerts"
-        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("pt-BR"))
-            .withZone(QuietHoursPolicy.CLUB_ZONE)
+        const val NEWS_GROUP = "br.com.crvg.newsapp.NEWS"
+        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("pt-BR")).withZone(QuietHoursPolicy.CLUB_ZONE)
     }
 }

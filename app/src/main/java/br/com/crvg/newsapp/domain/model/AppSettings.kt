@@ -11,7 +11,12 @@ data class AppSettings(
     val lastSyncError: String? = null,
     val notifyCategories: Set<NewsCategory> = setOf(NewsCategory.PROFISSIONAL),
     val mutedKeywords: List<String> = DEFAULT_MUTED_KEYWORDS,
-    val themePreset: ThemePreset = ThemePreset.DARK_HOME
+    val themePreset: ThemePreset = ThemePreset.DARK_HOME,
+    val lastNewsNotifiedAt: Long = 0,
+    val lastNewsNotifiedTitle: String? = null,
+    val lastNewsClusterNotifiedAt: Long = 0,
+    val newsNotificationDayCount: Int = 0,
+    val newsNotificationDayKey: String? = null
 ) {
     companion object {
         const val SINGLETON_ID = 1

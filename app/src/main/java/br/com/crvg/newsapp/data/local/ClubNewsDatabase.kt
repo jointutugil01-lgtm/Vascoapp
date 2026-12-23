@@ -16,10 +16,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
 
-@Database(
-    entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class],
-    version = 4, exportSchema = false
-)
+@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 6, exportSchema = false)
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun newsArticleDao(): NewsArticleDao
@@ -32,65 +29,81 @@ abstract class ClubNewsDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE match_events ADD COLUMN isHome INTEGER NOT NULL DEFAULT 1")
                 val away = mutableListOf<String>()
-                db.query("SELECT id, opponent, venue FROM match_events").use { cursor ->
-                    while (cursor.moveToNext()) {
-                        if (!MatchVenueClassifier.isHome(cursor.getString(1), cursor.getString(2))) away.add(cursor.getString(0))
-                    }
+                db.query("SELECT id, opponent, venue FROM match_events").use { c ->
+                    while (c.moveToNext()) if (!MatchVenueClassifier.isHome(c.getString(1), c.getString(2))) away.add(c.getString(0))
                 }
                 away.forEach { db.execSQL("UPDATE match_events SET isHome = 0 WHERE id = ?", arrayOf(it)) }
             }
         }
         private val MIGRATION_2_3 = object : Migration(2, 3) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                // The onOpen callback performs the idempotent data cleanup and seed.
-            }
+            override fun migrate(db: SupportSQLiteDatabase) { }
         }
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                for (match in DefaultMatches.all.filter { it.competition.startsWith("Carioca") }) {
-                    db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(match.venue, match.id))
+                DefaultMatches.all.filter { it.competition.startsWith("Carioca") }.forEach {
+                    db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(it.venue, it.id))
                 }
             }
         }
-        @Volatile private var instance: ClubNewsDatabase? = null
-        fun getInstance(context: Context): ClubNewsDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).addCallback(SeedCallback())
-                    .build().also { instance = it }
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN lastNewsNotifiedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN lastNewsNotifiedTitle TEXT")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN lastNewsClusterNotifiedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN newsNotificationDayCount INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN newsNotificationDayKey TEXT")
             }
+        }
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    UPDATE news_articles
+                    SET reliability = 'NEUTRO'
+                    WHERE reliability = 'RUMOR'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%sond%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%negocia%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%propost%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%estaria%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%pode fechar%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%no radar%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%de olho%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%segundo jornalista%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%interess%'
+                      AND lower(coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(fullContent, '')) NOT LIKE '%procur%'
+                """.trimIndent())
+            }
+        }
+        @Volatile private var instance: ClubNewsDatabase? = null
+        fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addCallback(SeedCallback()).build().also { instance = it }
+        }
     }
 
     private class SeedCallback : Callback() {
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            super.onCreate(db)
-            db.execSQL("INSERT INTO app_settings (id) VALUES (1)")
-        }
-
+        override fun onCreate(db: SupportSQLiteDatabase) { super.onCreate(db); db.execSQL("INSERT INTO app_settings (id) VALUES (1)") }
         override fun onOpen(db: SupportSQLiteDatabase) {
             super.onOpen(db)
             db.beginTransaction()
             try {
                 db.execSQL("DELETE FROM news_sources WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge'")
-                for (source in DefaultSources.all) {
+                DefaultSources.all.forEach { s ->
                     db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
-                        arrayOf(source.id, source.name, source.rssUrl, source.tier.name))
+                        arrayOf(s.id, s.name, s.rssUrl, s.tier.name))
                 }
+                db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'google-vasco'",
+                    arrayOf(DefaultSources.all.first { it.id == "google-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_sources SET tier = 'TIER_1' WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas'")
                 db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId IN (SELECT id FROM news_sources WHERE tier = 'TIER_1' AND rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge/vas')")
-                db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1",
-                    arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
-                cleanArticles(db)
-                seedMatches(db)
+                db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1", arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
+                cleanArticles(db); seedMatches(db)
+                db.execSQL("DELETE FROM news_articles WHERE publishedAt < ?", arrayOf(System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000))
                 db.setTransactionSuccessful()
-            } finally {
-                db.endTransaction()
-            }
+            } finally { db.endTransaction() }
         }
-
         private fun cleanArticles(db: SupportSQLiteDatabase) {
-            val remove = mutableListOf<String>()
-            val muted = MutedKeywordsFilter()
+            val remove = mutableListOf<String>(); val muted = MutedKeywordsFilter()
             db.query("SELECT id, title, summary, sourceTier FROM news_articles").use { c ->
                 while (c.moveToNext()) {
                     val tier = runCatching { SourceTier.valueOf(c.getString(3)) }.getOrDefault(SourceTier.TIER_3)
@@ -99,7 +112,6 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 }
             }
             remove.forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it)) }
-
             data class Row(val id: String, val url: String, val read: Int, val favorite: Int, val dismissed: Int)
             val groups = linkedMapOf<String, MutableList<Row>>()
             db.query("SELECT id, url, isRead, isFavorite, isDismissed FROM news_articles ORDER BY isFavorite DESC, isRead DESC, publishedAt DESC, id").use { c ->
@@ -108,29 +120,22 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                     groups.getOrPut(ShareFormatter.normalizeUrl(row.url)) { mutableListOf() }.add(row)
                 }
             }
-            for ((url, rows) in groups) {
+            groups.forEach { (url, rows) ->
                 val keep = rows.first()
                 rows.drop(1).forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it.id)) }
                 db.execSQL("UPDATE news_articles SET normalizedUrl = ?, isRead = ?, isFavorite = ?, isDismissed = ? WHERE id = ?",
                     arrayOf(url, rows.maxOf { it.read }, rows.maxOf { it.favorite }, rows.minOf { it.dismissed }, keep.id))
             }
         }
-
         private fun seedMatches(db: SupportSQLiteDatabase) {
-            val matches = DefaultMatches.all
             val existing = mutableSetOf<String>()
-            db.query("SELECT id FROM match_events").use { c ->
-                while (c.moveToNext()) existing.add(c.getString(0))
+            db.query("SELECT id FROM match_events").use { c -> while (c.moveToNext()) existing.add(c.getString(0)) }
+            DefaultMatches.all.filter { it.id in existing && it.competition.startsWith("Carioca") }.forEach {
+                db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(it.venue, it.id))
             }
-            for (match in matches.filter { it.id in existing && it.competition.startsWith("Carioca") }) {
-                db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(match.venue, match.id))
-            }
-            for (m in DefaultMatches.missing(existing)) {
-                db.execSQL(
-                    "INSERT OR IGNORE INTO match_events (id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-                    arrayOf(m.id, m.opponent, m.competition, m.kickoffEpochMs, m.estimatedEndEpochMs,
-                        m.broadcastChannel, m.venue, m.scoreSummary, m.updatedAt, if (m.isHome) 1 else 0)
-                )
+            DefaultMatches.missing(existing).forEach { m ->
+                db.execSQL("INSERT OR IGNORE INTO match_events (id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                    arrayOf(m.id, m.opponent, m.competition, m.kickoffEpochMs, m.estimatedEndEpochMs, m.broadcastChannel, m.venue, m.scoreSummary, m.updatedAt, if (m.isHome) 1 else 0))
             }
         }
     }

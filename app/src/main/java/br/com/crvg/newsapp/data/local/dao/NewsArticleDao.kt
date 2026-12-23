@@ -40,6 +40,9 @@ interface NewsArticleDao {
     @Query("UPDATE news_articles SET reliability = :badge WHERE id = :id")
     suspend fun updateReliability(id: String, badge: ReliabilityBadge): Int
 
+    @Query("UPDATE news_articles SET imageUrl = :url WHERE id = :id")
+    suspend fun updateImageUrl(id: String, url: String): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(article: NewsArticleEntity): Long
 
@@ -70,7 +73,7 @@ interface NewsArticleDao {
     @Query("UPDATE news_articles SET fullContent = NULL, fullContentFetchedAt = NULL WHERE fullContentFetchedAt < :cutoff AND isFavorite = 0")
     suspend fun clearExpiredContent(cutoff: Long): Int
 
-    @Query("DELETE FROM news_articles WHERE publishedAt < :cutoff AND isFavorite = 0")
+    @Query("DELETE FROM news_articles WHERE publishedAt < :cutoff")
     suspend fun deleteExpired(cutoff: Long): Int
 
     @Query("DELETE FROM news_articles WHERE isFavorite = 0")

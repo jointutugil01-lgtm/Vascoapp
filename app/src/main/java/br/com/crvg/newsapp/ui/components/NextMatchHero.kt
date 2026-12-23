@@ -91,21 +91,31 @@ private fun CountdownPill(kickoff: Long, now: Long) {
 
 @Composable
 fun MatchMetadataRow(match: MatchEvent) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MetadataItem(Icons.Outlined.AccessTime, UiFormatters.date(match.kickoffEpochMs).take(5) + " " +
-            UiFormatters.time(match.kickoffEpochMs) + " BRT", Modifier.weight(1f))
-        MetadataItem(Icons.Outlined.LocationOn, match.venue?.takeIf { it.isNotBlank() } ?: "Local a definir", Modifier.weight(1f))
-        MetadataItem(Icons.Outlined.LiveTv, match.broadcastChannel?.takeIf { it.isNotBlank() } ?: "A definir", Modifier.weight(1f))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            MetadataItem(Icons.Outlined.AccessTime,
+                UiFormatters.date(match.kickoffEpochMs).take(5) + " · " + UiFormatters.time(match.kickoffEpochMs),
+                Modifier.weight(0.95f), maxLines = 1)
+            MetadataItem(Icons.Outlined.LocationOn, match.venue?.takeIf { it.isNotBlank() } ?: "Local a definir",
+                Modifier.weight(1.35f), maxLines = 2)
+        }
+        MetadataItem(Icons.Outlined.LiveTv, match.broadcastChannel?.takeIf { it.isNotBlank() } ?: "A definir",
+            Modifier.fillMaxWidth(), maxLines = 1)
     }
 }
 
 @Composable
-private fun MetadataItem(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, modifier: Modifier) {
+private fun MetadataItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    modifier: Modifier,
+    maxLines: Int
+) {
     val p = LocalClubPalette.current
-    Row(modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = p.textSecondary)
+        Icon(icon, contentDescription = null, modifier = Modifier.padding(top = 1.dp).size(16.dp), tint = p.textSecondary)
         Text(value, color = p.textSecondary, style = MaterialTheme.typography.labelSmall,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }

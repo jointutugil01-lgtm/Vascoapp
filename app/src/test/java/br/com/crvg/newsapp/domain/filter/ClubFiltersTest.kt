@@ -48,7 +48,10 @@ class ClubFiltersTest {
         assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_1, 100, setOf("a")))
         assertEquals(ReliabilityBadge.CONFIRMADO, ReliabilityResolver.resolve(SourceTier.TIER_3, 100, setOf("a", "b")))
         assertEquals(ReliabilityBadge.SETORISTA, ReliabilityResolver.resolve(SourceTier.TIER_2, 49, setOf("a")))
-        assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(SourceTier.TIER_2, 50, setOf("a")))
-        assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("a")))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_2, 50, setOf("a")))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("a")))
+        assertEquals(ReliabilityBadge.RUMOR, ReliabilityResolver.resolve(
+            SourceTier.TIER_3, 0, setOf("a"), "Vasco negocia reforço"
+        ))
     }
 }

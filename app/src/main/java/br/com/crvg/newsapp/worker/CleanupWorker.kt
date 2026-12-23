@@ -19,23 +19,15 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         try {
             database.withTransaction {
                 database.newsArticleDao().clearExpiredContent(now - TimeUnit.HOURS.toMillis(48))
-                database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(7))
+                database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(14))
                 database.matchEventDao().deleteExpired(now - TimeUnit.DAYS.toMillis(3))
             }
             container.cache.invalidate()
-            try {
-                database.openHelper.writableDatabase.execSQL("VACUUM")
-            } catch (_: SQLiteException) {
-                // Vacuum can be deferred while another connection is busy.
-            } catch (_: IllegalStateException) {
-                // The database may have been closed.
-            }
+            try { database.openHelper.writableDatabase.execSQL("VACUUM") }
+            catch (_: SQLiteException) { }
+            catch (_: IllegalStateException) { }
             Result.success()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            container.cache.invalidate()
-            Result.retry()
-        }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { container.cache.invalidate(); Result.retry() }
     }
 }

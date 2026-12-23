@@ -14,6 +14,7 @@ import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
 import br.com.crvg.newsapp.worker.AdaptiveSyncScheduler
 import br.com.crvg.newsapp.worker.NotificationHelper
 import br.com.crvg.newsapp.worker.MatchAlertDispatcher
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -21,10 +22,16 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database by lazy { ClubNewsDatabase.getInstance(appContext) }
     val client by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .build()
+        OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
+            .cache(Cache(appContext.cacheDir.resolve("http_cache"), 48L * 1024 * 1024))
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                    .header("User-Agent", RssFetcher.BROWSER_USER_AGENT)
+                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
+                    .header("Accept-Language", "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7")
+                    .build()
+                chain.proceed(request)
+            }.build()
     }
     val cache by lazy { FeedMemoryCache(database) }
     val mutedFilter by lazy { MutedKeywordsFilter() }
