@@ -204,3 +204,17 @@ APPENDIX_V2_ROADMAP_AND_GATE:
     - "TICKET_RADAR / socio / bilheteria alerts (REJECTED)."
   POST_SPRINT_REVIEW: "Tag/treat `feat/sprint-3-ui` as `alpha-1`. Do NOT merge into `main` and do NOT assume completion. Halt after push for Majesty + Tech Lead brainstorm and real-device QA."
 ```
+
+## V1.5.1 — QA e interface do consumidor
+
+- Base de interface v1.5 incorporada à branch de correção. Nome do aplicativo sempre obtido de R.string.app_name.
+- Notícias, Jogos e Ajustes usam navegação por páginas e barra flutuante. O conteúdo rolável reserva espaço inferior para a barra e a área de navegação.
+- Ajustes contém apenas aparência, notificações por categoria e horário silencioso. Jogos não oferece cadastro, edição ou exclusão manual.
+- O gesto de dispensar exige pressão longa de 500 ms e arrasto horizontal para a direita. O fundo só aparece após o limiar de arrasto. A ação pode ser desfeita pelo aviso.
+- O feed suporta atualização por gesto. URLs são normalizadas sem parâmetros de rastreamento e com a consulta ordenada. Manchetes do Google têm o sufixo do veículo separado.
+- O filtro exige menção ao Vasco no título, com resumo permitido apenas para fontes TIER_1. As palavras bet, betano, apostas e cassino são bloqueadas silenciosamente.
+- A fonte genérica ge é removida, ge Vasco passa a TIER_1 e Google permanece TIER_3. A abertura do banco limpa artigos inválidos e jogos manuais, preservando os jogos semeados.
+- DefaultMatches contém as seis partidas do Carioca 2027 e o resultado de 2026 fornecidos na especificação. A semeadura é idempotente por adversário normalizado e horário. O próximo jogo é o primeiro com horário maior ou igual ao atual. Resultados mostram os cinco jogos anteriores mais recentes.
+- Escudos fixos de 46.dp seguem mandante × visitante, sem rótulos de mando ou faixa sob a sigla. Metadados disponíveis aparecem em uma linha. A transmissão pode ser extraída de notícias relacionadas ao jogo.
+- Room versão 3 preserva a migração da versão 1 para 2 e aplica a limpeza e semeadura na abertura. APK 1.5.1, versionCode 2.
+- Sem testes de imagem ou ferramentas de captura visual. GitHub Actions executa testes unitários e publica somente app-debug-apk por 7 dias.

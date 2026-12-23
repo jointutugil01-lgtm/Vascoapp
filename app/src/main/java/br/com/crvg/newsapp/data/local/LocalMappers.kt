@@ -26,12 +26,12 @@ fun NewsSource.toEntity() = NewsSourceEntity(id, name, rssUrl, tier, enabled, la
 
 fun MatchEventEntity.toDomain() = MatchEvent(
     id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs,
-    broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt
+    broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome
 )
 
 fun MatchEvent.toEntity() = MatchEventEntity(
     id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs,
-    broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt
+    broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome
 )
 
 fun AppSettingsEntity.toDomain() = AppSettings(

@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.data.repository
 
 import br.com.crvg.newsapp.data.remote.FeedFetchResult
+import br.com.crvg.newsapp.domain.filter.GoogleHeadlineCleaner
 import br.com.crvg.newsapp.domain.filter.AntiClickbaitFilter
 import br.com.crvg.newsapp.domain.filter.ArticleDeduplicator
 import br.com.crvg.newsapp.domain.filter.CategoryClassifier
@@ -28,23 +29,26 @@ class NewsProcessor(
     ): PreparedNews {
         val candidates = feeds.flatMap { feed ->
             feed.items.mapNotNull { item ->
-                if (!StrictClubFilter.accepts(item.title, item.summary) ||
-                    mutedFilter.isBlocked(item.title, item.summary, mutedKeywords) ||
+                val headline = if (feed.source.rssUrl.contains("news.google.com", ignoreCase = true))
+                    GoogleHeadlineCleaner.clean(item.title) else null
+                val title = headline?.title ?: item.title
+                if (!StrictClubFilter.accepts(title, item.summary, feed.source.tier) ||
+                    mutedFilter.isBlocked(title, item.summary, mutedKeywords) ||
                     item.url.toHttpUrlOrNull() == null) return@mapNotNull null
                 val normalizedUrl = ArticleDeduplicator.normalizeUrl(item.url)
-                val score = AntiClickbaitFilter.score(item.title)
+                val score = AntiClickbaitFilter.score(title)
                 NewsArticle(
                     id = ArticleDeduplicator.articleId(normalizedUrl),
-                    title = item.title,
-                    normalizedTitle = TextNormalizer.normalize(item.title),
+                    title = title,
+                    normalizedTitle = TextNormalizer.normalize(title),
                     summary = item.summary,
                     url = item.url,
                     normalizedUrl = normalizedUrl,
                     imageUrl = item.imageUrl,
                     sourceId = feed.source.id,
-                    sourceName = feed.source.name,
+                    sourceName = headline?.outlet ?: feed.source.name,
                     sourceTier = feed.source.tier,
-                    category = CategoryClassifier.classify(item.title, item.summary),
+                    category = CategoryClassifier.classify(title, item.summary),
                     reliability = ReliabilityResolver.resolve(feed.source.tier, score, setOf(feed.source.id)),
                     clickbaitScore = score,
                     publishedAt = item.publishedAt,

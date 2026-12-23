@@ -12,7 +12,8 @@ class ClubFiltersTest {
     @Test fun strictFilterUsesNormalizedTokens() {
         assertTrue(StrictClubFilter.accepts("Gigante da Colina vence", ""))
         assertTrue(StrictClubFilter.accepts("Cruz-maltino", "CRVG vence"))
-        assertTrue(StrictClubFilter.accepts("Notícias", "Torcida cruzmaltina"))
+        assertTrue(StrictClubFilter.accepts("Notícias", "Torcida cruzmaltina", SourceTier.TIER_1))
+        assertFalse(StrictClubFilter.accepts("Notícias", "Torcida cruzmaltina", SourceTier.TIER_3))
         assertFalse(StrictClubFilter.accepts("Vascão vence", "Outro clube"))
         assertFalse(StrictClubFilter.accepts("Vasconcelos", "Notícia"))
     }

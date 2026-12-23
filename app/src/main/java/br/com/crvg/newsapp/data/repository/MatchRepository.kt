@@ -18,9 +18,9 @@ class MatchRepository(database: ClubNewsDatabase) {
     fun nextMatch(now: Long): Flow<MatchEvent?> =
         dao.observeNext(now).map { it?.toDomain() }
 
-    fun recentResults(limit: Int = 10): Flow<List<MatchEvent>> {
+    fun recentResults(now: Long, limit: Int = 5): Flow<List<MatchEvent>> {
         require(limit > 0)
-        return dao.observeRecentResults(limit).map { rows -> withContext(Dispatchers.Default) { rows.map { it.toDomain() } } }
+        return dao.observeRecentResults(now, limit).map { rows -> withContext(Dispatchers.Default) { rows.map { it.toDomain() } } }
     }
 
     suspend fun inWindow(from: Long, to: Long): List<MatchEvent> =

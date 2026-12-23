@@ -14,8 +14,8 @@ interface MatchEventDao {
     @Query("SELECT * FROM match_events WHERE kickoffEpochMs >= :now ORDER BY kickoffEpochMs ASC LIMIT 1")
     fun observeNext(now: Long): Flow<MatchEventEntity?>
 
-    @Query("SELECT * FROM match_events WHERE scoreSummary IS NOT NULL ORDER BY kickoffEpochMs DESC LIMIT :limit")
-    fun observeRecentResults(limit: Int): Flow<List<MatchEventEntity>>
+    @Query("SELECT * FROM match_events WHERE kickoffEpochMs < :now ORDER BY kickoffEpochMs DESC LIMIT :limit")
+    fun observeRecentResults(now: Long, limit: Int): Flow<List<MatchEventEntity>>
 
     @Query("SELECT * FROM match_events WHERE estimatedEndEpochMs >= :from AND kickoffEpochMs <= :to ORDER BY kickoffEpochMs ASC")
     suspend fun getInWindow(from: Long, to: Long): List<MatchEventEntity>

@@ -18,6 +18,8 @@ import br.com.crvg.newsapp.data.repository.MatchRepository
 import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.SyncMode
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class AdaptiveSyncScheduler(
     private val context: Context,
@@ -46,6 +48,9 @@ class AdaptiveSyncScheduler(
         val lane = if (currentLane == LANE_A) LANE_B else LANE_A
         enqueue(lane, 120, ExistingWorkPolicy.REPLACE)
     }
+
+    fun observeSyncRunning(): Flow<Boolean> = workManager.getWorkInfosByTagFlow(SYNC_TAG)
+        .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
     fun triggerImmediateSync() {
         workManager.cancelUniqueWork(LANE_A)

@@ -43,7 +43,7 @@ fun ReliabilityLabel(badge: ReliabilityBadge) {
     val palette = LocalClubPalette.current
     val color = when (badge) {
         ReliabilityBadge.CONFIRMADO -> palette.confirmed
-        ReliabilityBadge.SETORISTA -> palette.textSecondary
+        ReliabilityBadge.SETORISTA -> palette.setorista
         ReliabilityBadge.RUMOR -> palette.rumor
     }
     Surface(shape = CircleShape, color = color.copy(alpha = 0.12f)) {

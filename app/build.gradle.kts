@@ -13,8 +13,8 @@ android {
         applicationId = "br.com.crvg.newsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "alpha-1"
+        versionCode = 2
+        versionName = "1.5.1"
     }
 
     buildFeatures {
@@ -48,5 +48,6 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.okhttp)
     implementation(libs.jsoup)
+    implementation(libs.coil.compose)
     testImplementation(libs.junit)
 }

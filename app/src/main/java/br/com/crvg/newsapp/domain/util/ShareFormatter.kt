@@ -7,7 +7,7 @@ import java.util.Locale
 object ShareFormatter {
     private val trackingKeys = setOf(
         "fbclid", "gclid", "dclid", "msclkid", "igshid", "mc_cid", "mc_eid",
-        "gbraid", "wbraid", "_ga", "_gl"
+        "gbraid", "wbraid", "_ga", "_gl", "ref", "referrer", "cmpid", "ocid", "mkt_tok", "vero_id"
     )
 
     fun format(title: String, url: String): String = title + "\n" + normalizeUrl(url)
@@ -31,7 +31,7 @@ object ShareFormatter {
         val query = uri.rawQuery.orEmpty().split('&').filter { part ->
             val key = part.substringBefore('=').lowercase(Locale.ROOT)
             part.isNotEmpty() && !key.startsWith("utm_") && key !in trackingKeys
-        }.joinToString("&")
+        }.sorted().joinToString("&")
         return scheme + "://" + host + portPart + path + if (query.isEmpty()) "" else "?" + query
     }
 }

@@ -58,7 +58,7 @@ class NotificationHelper(private val context: Context) {
         val builder = NotificationCompat.Builder(context, MATCH_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setSubText(appName)
-            .setContentTitle("Vasco x " + event.opponent + " · " + kickoff + " BRT")
+            .setContentTitle(event.pairing + " · " + kickoff + " BRT")
             .setContentText(detail)
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
             .setAutoCancel(true)
