@@ -1,0 +1,16 @@
+package br.com.crvg.newsapp.data.local.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import br.com.crvg.newsapp.domain.model.SourceTier
+
+@Entity(tableName = "news_sources", indices = [Index(value = ["rssUrl"], unique = true)])
+data class NewsSourceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val rssUrl: String,
+    val tier: SourceTier,
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true
+)

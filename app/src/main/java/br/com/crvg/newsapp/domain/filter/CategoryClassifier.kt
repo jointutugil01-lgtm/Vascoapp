@@ -1,0 +1,27 @@
+package br.com.crvg.newsapp.domain.filter
+
+import br.com.crvg.newsapp.domain.model.NewsCategory
+
+object CategoryClassifier {
+    private val keywords = mapOf(
+        NewsCategory.PROFISSIONAL to listOf("profissional", "time principal", "escalacao", "transferencia", "lesao"),
+        NewsCategory.BASE to listOf("base", "sub 20", "sub20", "sub 17", "sub17", "sub 15", "sub15", "jovens", "categorias de base"),
+        NewsCategory.FEMININO to listOf("feminino", "feminina", "mulheres", "meninas da colina"),
+        NewsCategory.FUTSAL to listOf("futsal", "futebol de salao"),
+        NewsCategory.AREIA to listOf("futebol de areia", "beach soccer"),
+        NewsCategory.OUTRAS to listOf("basquete", "remo", "natacao", "atletismo", "esportes olimpicos", "judo")
+    )
+
+    fun classify(title: String, summary: String): NewsCategory {
+        val text = TextNormalizer.normalize(title + " " + summary)
+        val scores = keywords.map { (category, terms) ->
+            category to terms.count { TextNormalizer.containsPhrase(text, it) }
+        }
+        val best = scores.sortedWith(
+            compareByDescending<Pair<NewsCategory, Int>> { it.second }
+                .thenByDescending { it.first.priority }
+                .thenBy { it.first.ordinal }
+        ).firstOrNull()
+        return if (best == null || best.second == 0) NewsCategory.PROFISSIONAL else best.first
+    }
+}
