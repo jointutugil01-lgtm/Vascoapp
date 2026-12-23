@@ -15,13 +15,13 @@ fun AppTheme(preset: ThemePreset, content: @Composable () -> Unit) {
     val palette = ClubColorPalettes.forPreset(preset)
     val scheme = if (palette.isDark) darkColorScheme(
         primary = palette.accent, onPrimary = palette.onAccent,
-        background = palette.background, onBackground = palette.textPrimary,
+        background = palette.bg, onBackground = palette.textPrimary,
         surface = palette.surface, onSurface = palette.textPrimary,
-        surfaceVariant = palette.surface, onSurfaceVariant = palette.textSecondary,
+        surfaceVariant = palette.surfaceElevated, onSurfaceVariant = palette.textSecondary,
         outline = palette.border
     ) else lightColorScheme(
         primary = palette.accent, onPrimary = palette.onAccent,
-        background = palette.background, onBackground = palette.textPrimary,
+        background = palette.bg, onBackground = palette.textPrimary,
         surface = palette.surface, onSurface = palette.textPrimary,
         surfaceVariant = palette.surface, onSurfaceVariant = palette.textSecondary,
         outline = palette.border
@@ -31,8 +31,8 @@ fun AppTheme(preset: ThemePreset, content: @Composable () -> Unit) {
         secondaryContainer = palette.surface, onSecondaryContainer = palette.textPrimary,
         tertiary = palette.confirmed, outlineVariant = palette.border,
         surfaceContainer = palette.surface, surfaceContainerLow = palette.surface,
-        surfaceContainerHigh = palette.surface, surfaceContainerHighest = palette.surface,
-        surfaceContainerLowest = palette.background
+        surfaceContainerHigh = palette.surfaceElevated, surfaceContainerHighest = palette.surfaceElevated,
+        surfaceContainerLowest = palette.bg
     )
     CompositionLocalProvider(LocalClubPalette provides palette) {
         MaterialTheme(colorScheme = clubScheme, content = content)

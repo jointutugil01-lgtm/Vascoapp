@@ -45,6 +45,11 @@ class NewsRepository(
         return article?.toDomain()
     }
 
+    suspend fun restoreNews(id: String) {
+        dao.restoreNews(id)
+        cache.invalidate()
+    }
+
     suspend fun dismissNews(id: String) {
         dao.dismissNews(id)
         cache.invalidate()

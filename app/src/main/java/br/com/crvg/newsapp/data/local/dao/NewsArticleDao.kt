@@ -61,6 +61,9 @@ interface NewsArticleDao {
     @Query("UPDATE news_articles SET isDismissed = 1 WHERE id = :articleId")
     suspend fun dismissNews(articleId: String): Int
 
+    @Query("UPDATE news_articles SET isDismissed = 0 WHERE id = :articleId")
+    suspend fun restoreNews(articleId: String): Int
+
     @Query("UPDATE news_articles SET fullContent = :content, fullContentFetchedAt = :fetchedAt WHERE id = :articleId")
     suspend fun setFullContent(articleId: String, content: String?, fetchedAt: Long?): Int
 

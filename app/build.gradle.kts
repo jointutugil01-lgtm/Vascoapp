@@ -13,8 +13,8 @@ android {
         applicationId = "br.com.crvg.newsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "alpha-1"
+        versionCode = 3
+        versionName = "1.5.2"
     }
 
     buildFeatures {
@@ -38,7 +38,9 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation(libs.compose.icons.core)
+    implementation(libs.compose.icons.extended)
+    implementation(libs.haze)
+    implementation(libs.core.splashscreen)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
@@ -48,5 +50,6 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.okhttp)
     implementation(libs.jsoup)
+    implementation(libs.coil.compose)
     testImplementation(libs.junit)
 }

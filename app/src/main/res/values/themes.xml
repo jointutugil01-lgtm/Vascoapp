@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ClubNews" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#0D0E10</item>
+    </style>
+    <style name="Theme.ClubNews.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0D0E10</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_club_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.ClubNews</item>
+    </style>
+</resources>

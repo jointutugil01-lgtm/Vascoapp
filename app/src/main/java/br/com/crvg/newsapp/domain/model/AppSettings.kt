@@ -15,6 +15,6 @@ data class AppSettings(
 ) {
     companion object {
         const val SINGLETON_ID = 1
-        val DEFAULT_MUTED_KEYWORDS = listOf("bet", "betano", "apostas", "cassino", "odds")
+        val DEFAULT_MUTED_KEYWORDS = br.com.crvg.newsapp.domain.filter.DefaultMutedKeywords.all
     }
 }

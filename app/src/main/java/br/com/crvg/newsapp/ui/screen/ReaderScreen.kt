@@ -1,5 +1,9 @@
 package br.com.crvg.newsapp.ui.screen
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,22 +45,29 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val palette = LocalClubPalette.current
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar") }
             Text("Leitura", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             article?.let { current ->
                 IconButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     if (!ShareActions.share(context, current)) viewModel.showMessage("Compartilhamento indisponível.")
                 }) { Icon(Icons.Default.Share, contentDescription = "Compartilhar") }
             }
         }
+        val progress = if (scroll.maxValue > 0 && scroll.maxValue != Int.MAX_VALUE)
+            (scroll.value.toFloat() / scroll.maxValue).coerceIn(0f, 1f) else 0f
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp),
+            color = palette.accent, trackColor = palette.surfaceElevated)
         val current = article
         if (current == null) {
             Text("Matéria indisponível.", Modifier.padding(20.dp), color = palette.textSecondary)
         } else {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(current.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
