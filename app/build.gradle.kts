@@ -8,29 +8,25 @@ plugins {
 android {
     namespace = "br.com.crvg.newsapp"
     compileSdk = 35
-
     defaultConfig {
         applicationId = "br.com.crvg.newsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.5.2"
+        versionCode = 4
+        versionName = "2.0-alpha0"
     }
-
-    buildFeatures {
-        compose = true
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
+    buildFeatures { compose = true; buildConfig = true }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+    applicationVariants.all {
+        if (buildType.name == "debug") {
+            outputs.all {
+                (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                    "Colina_News_Alpha_v2.0-wave0-debug.apk"
+            }
+        }
     }
 }
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

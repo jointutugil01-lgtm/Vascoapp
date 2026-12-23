@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.data.remote.FeedFetchResult
+import br.com.crvg.newsapp.domain.filter.QuietHoursPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -20,31 +21,19 @@ import java.util.concurrent.TimeUnit
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     private val container get() = (applicationContext as ClubNewsApplication).container
-
     override suspend fun doWork(): Result {
         val lane = inputData.getString(AdaptiveSyncScheduler.KEY_LANE)
         var succeeded = true
-        try {
-            syncMutex.withLock { sync() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        try { syncMutex.withLock { sync() } }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
             succeeded = false
-            try {
-                container.settings.recordSync(System.currentTimeMillis(), SyncStatus.FAILED, e.message ?: "Falha na sincronização")
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                // The database may itself be unavailable.
-            }
+            try { container.settings.recordSync(System.currentTimeMillis(), SyncStatus.FAILED, e.message ?: "Falha na sincronização") }
+            catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { }
         }
-        try {
-            container.scheduler.scheduleNext(lane)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            container.scheduler.scheduleFallback(lane)
-        }
+        try { container.scheduler.scheduleNext(lane) }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { container.scheduler.scheduleFallback(lane) }
         return if (succeeded) Result.success() else Result.failure()
     }
 
@@ -55,72 +44,61 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val sources = container.sources.enabled()
         val networkLimit = Semaphore(4)
         val results = coroutineScope {
-            sources.map { source ->
-                async(Dispatchers.IO) { networkLimit.withPermit { container.rssFetcher.fetch(source) } }
-            }.awaitAll()
+            sources.map { source -> async(Dispatchers.IO) { networkLimit.withPermit { container.rssFetcher.fetch(source) } } }.awaitAll()
         }
         val fetchedAt = System.currentTimeMillis()
-        for (result in results) {
-            container.sources.recordFetch(result.source.id, fetchedAt, result is FeedFetchResult.Success)
-        }
+        results.forEach { container.sources.recordFetch(it.source.id, fetchedAt, it is FeedFetchResult.Success) }
         val successes = results.filterIsInstance<FeedFetchResult.Success>()
         val failures = results.filterIsInstance<FeedFetchResult.Failure>()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
-        val prepared = withContext(Dispatchers.Default) {
-            container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt)
-        }
-        for ((id, badge) in prepared.reliabilityUpdates) container.news.updateReliability(id, badge)
+        val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt) }
+        prepared.reliabilityUpdates.forEach { (id, badge) -> container.news.updateReliability(id, badge) }
         val inserted = mutableListOf<br.com.crvg.newsapp.domain.model.NewsArticle>()
-        for (article in prepared.newArticles) {
-            if (container.news.insertNew(article)) inserted.add(article)
-        }
-
-        val status = when {
-            sources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED
-            failures.isNotEmpty() -> SyncStatus.PARTIAL
-            else -> SyncStatus.SUCCESS
-        }
-        val error = when {
-            sources.isEmpty() -> "Nenhuma fonte RSS ativa."
-            failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500)
-            else -> null
-        }
+        prepared.newArticles.forEach { if (container.news.insertNew(it)) inserted.add(it) }
+        val status = when { sources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }
+        val error = when { sources.isEmpty() -> "Nenhuma fonte RSS ativa."; failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500); else -> null }
         container.settings.recordSync(fetchedAt, status, error)
 
-        val currentSettings = container.settings.get()
-        for (article in inserted) {
-            if (!container.mutedFilter.isBlocked(article.title, article.summary, currentSettings.mutedKeywords)) {
-                container.notifications.notifyNews(article, currentSettings, System.currentTimeMillis())
-            }
-        }
         val now = System.currentTimeMillis()
-        val upcoming = container.matches.inWindow(now, now + AdaptiveSyncScheduler.PRE_WINDOW_MS)
-        for (event in upcoming) {
-            if (!event.notifiedPreMatch && now in
-                (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) {
-                container.matchAlerts.dispatch(event)
+        val currentSettings = container.settings.get()
+        val dayKey = NewsNotificationThrottle.dayKey(now)
+        val quiet = QuietHoursPolicy.isQuiet(now, currentSettings.quietHoursEnabled, currentSettings.quietStartMinute, currentSettings.quietEndMinute)
+        val eligible = if (quiet) emptyList() else inserted.filter { it.category in currentSettings.notifyCategories &&
+            !container.mutedFilter.isBlocked(it.title, it.summary, currentSettings.mutedKeywords) }
+        val preferences = applicationContext.getSharedPreferences(NOTIFICATION_HISTORY, Context.MODE_PRIVATE)
+        val history = preferences.getString(HISTORY_KEY, "").orEmpty().lineSequence().mapNotNull { line ->
+            val parts = line.split('\t', limit = 2)
+            if (parts.size != 2) null else parts[0].toLongOrNull()?.let { NotifiedTopic(parts[1], it) }
+        }.filter { now - it.notifiedAt in 0..NewsNotificationThrottle.CLUSTER_WINDOW_MS }.toList()
+        val decision = NewsNotificationThrottle.select(eligible, now, currentSettings.lastNewsNotifiedAt,
+            if (currentSettings.newsNotificationDayKey == dayKey) currentSettings.newsNotificationDayCount else 0,
+            currentSettings.lastNewsNotifiedTitle, currentSettings.lastNewsClusterNotifiedAt, history, prepared.sourceCoverage)
+        decision.article?.let { article ->
+            if (container.notifications.notifyNews(article, currentSettings, now)) {
+                container.settings.recordNewsNotification(now, article.normalizedTitle, dayKey)
+                val updated = (history + NotifiedTopic(article.normalizedTitle, now)).takeLast(20)
+                preferences.edit().putString(HISTORY_KEY, updated.joinToString("\n") { "${it.notifiedAt}\t${it.normalizedTitle}" }).apply()
             }
         }
+
+        val upcoming = container.matches.inWindow(now, now + AdaptiveSyncScheduler.PRE_WINDOW_MS)
+        for (event in upcoming) if (!event.notifiedPreMatch &&
+            now in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) container.matchAlerts.dispatch(event)
 
         val extractionLimit = Semaphore(3)
         coroutineScope {
-            inserted.take(10).map { article ->
-                async {
-                    extractionLimit.withPermit {
-                        try {
-                            container.news.fetchAndCacheArticleContent(article.id)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            // Keep the RSS summary when enrichment fails.
-                        }
-                    }
+            inserted.take(10).map { article -> async {
+                extractionLimit.withPermit {
+                    try { container.news.fetchAndCacheArticleContent(article.id) }
+                    catch (e: CancellationException) { throw e } catch (_: Exception) { }
                 }
-            }.awaitAll()
+            } }.awaitAll()
         }
+        container.database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(14))
     }
-
     companion object {
         private val syncMutex = Mutex()
+        private const val NOTIFICATION_HISTORY = "news_notification_history"
+        private const val HISTORY_KEY = "notified_topics"
     }
 }
