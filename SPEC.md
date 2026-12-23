@@ -204,3 +204,14 @@ APPENDIX_V2_ROADMAP_AND_GATE:
     - "TICKET_RADAR / socio / bilheteria alerts (REJECTED)."
   POST_SPRINT_REVIEW: "Tag/treat `feat/sprint-3-ui` as `alpha-1`. Do NOT merge into `main` and do NOT assume completion. Halt after push for Majesty + Tech Lead brainstorm and real-device QA."
 ```
+
+## VISUAL_LOCK_V1_5
+
+- HomeScreen e MatchesScreen exibem sempre o mandante à esquerda e o visitante à direita, separados por ×. Os escudos têm 46.dp fixos e os nomes são centralizados em maiúsculas, sem rótulos de mando sob os nomes.
+- MatchEvent.isHome é persistido no Room (versão 2). O valor inicial é inferido pelo estádio quando reconhecido, com padrão em casa. O diálogo de jogo permite ajustar “Jogo em casa (Mandante)”. A migração da versão 1 preserva os jogos existentes.
+- O cartão principal usa raio de 26.dp, faixa diagonal translúcida, marca d’água da Cruz de Malta e metadados de horário BRT, local e transmissão em uma linha.
+- Os cartões usam 22.dp e a barra inferior usa 28.dp com efeito de vidro. A linha abaixo do cabeçalho usa as cores de Portugal e Brasil.
+- Os três uniformes compartilham tokens semânticos em ClubColorPalettes.kt. Os cartões de notícias agrupam categoria e confiabilidade.
+- O gesto de dispensar notícias fica ativo nesta versão. O fundo vermelho permanece transparente em repouso e aparece proporcionalmente ao arrasto.
+- CANCEL_ROBORAZZI: não usar Roborazzi, Robolectric nem o artefato ui-previews. O GitHub Actions executa testes unitários, compila e publica somente app-debug-apk.
+- A comparação visual com o HTML permanece uma etapa de revisão em dispositivo. A prévia automatizada foi descontinuada por decisão do responsável.
