@@ -29,6 +29,32 @@ class SettingsRepository(private val database: ClubNewsDatabase) {
         update { it.copy(quietHoursEnabled = enabled, quietStartMinute = startMinute, quietEndMinute = endMinute) }
     }
 
+    suspend fun setQuietEnabled(enabled: Boolean) = update { it.copy(quietHoursEnabled = enabled) }
+
+    suspend fun setQuietStart(minute: Int) {
+        require(minute in 0..1439)
+        update { it.copy(quietStartMinute = minute) }
+    }
+
+    suspend fun setQuietEnd(minute: Int) {
+        require(minute in 0..1439)
+        update { it.copy(quietEndMinute = minute) }
+    }
+
+    suspend fun setCategoryNotification(category: NewsCategory, enabled: Boolean) =
+        update { it.copy(notifyCategories = if (enabled) it.notifyCategories + category else it.notifyCategories - category) }
+
+    suspend fun addMutedKeyword(keyword: String) {
+        val term = keyword.trim()
+        if (term.isNotEmpty()) update { current ->
+            if (current.mutedKeywords.any { it.equals(term, ignoreCase = true) }) current
+            else current.copy(mutedKeywords = current.mutedKeywords + term)
+        }
+    }
+
+    suspend fun removeMutedKeyword(keyword: String) =
+        update { it.copy(mutedKeywords = it.mutedKeywords - keyword) }
+
     suspend fun setNotifyCategories(categories: Set<NewsCategory>) =
         update { it.copy(notifyCategories = categories.toSet()) }
 

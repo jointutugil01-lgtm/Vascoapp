@@ -4,6 +4,7 @@ kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
 composeBom = "2024.12.01"
 core = "1.15.0"
+activity = "1.9.3"
 lifecycle = "2.8.7"
 navigation = "2.8.5"
 room = "2.6.1"
@@ -14,6 +15,8 @@ jsoup = "1.18.3"
 junit = "4.13.2"
 
 [libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+compose-icons-core = { module = "androidx.compose.material:material-icons-core" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

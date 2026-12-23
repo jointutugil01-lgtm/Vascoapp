@@ -171,3 +171,36 @@ COMMIT_POLICY:
   language: "Portuguese (PT-BR) for all commit messages."
   frequency: "One consolidated commit per sprint, maximum two when a hotfix is strictly required. No per-file commits."
   persist: "Apply this rule to subsequent sprints."
+
+SPRINT_3_ALPHA_1:
+  - In-app next-match card, news reader, three navigation tabs, settings and local match entry.
+  - Match alerts are scheduled locally for manually entered fixtures without requiring a network connection.
+  - No favorite workflows, manual read filters, home-screen widgets, source export/import or AI UI.
+  - Theme presets are rendered from ClubColorPalettes.kt.
+  - Treat feat/sprint-3-ui as alpha-1 pending Majesty and Tech Lead review and real-device QA. Do not merge into main.
+
+PATCH_SOURCE:
+  - All default seed feeds live exclusively in data/local/DefaultSources.kt.
+  - Update that file for a fast single-commit source patch. Keep other code free of default feed URLs.
+
+## V2_BACKLOG (Beta)
+
+```yaml
+APPENDIX_V2_ROADMAP_AND_GATE:
+  rule: "DO NOT implement V2_BACKLOG items in Sprint 3. Keep Sprint 3 strictly focused on delivering a clean, compilable `alpha-1`. Record the roadmap below verbatim inside `SPEC.md` under `## V2_BACKLOG (Beta)` for future sprints."
+  V2_BACKLOG:
+    approved_beta:
+      - "PLAYER_WATCHLIST_RADAR (Crias & Monitorados): event-triggered player rules (e.g., Rayan Vitor -> HIGH_EVENT only: gol/assistencia/lesao/convocacao/transferencia; Verreth -> IMPORTANT_ONLY). Ignore routine 'vai jogar hoje' filler. Decouple from StrictClubFilter."
+      - "TRANSFER_WINDOW_TRACKER (Termometro da Janela): group transfer rumors by player with stages [SONDAGEM, PROPOSTA, AVANCADO, FECHADO, MELOU] weighted by SourceTier."
+      - "MATCHDAY_MODE: countdown header (`Falta HHh MMm`) + grouped pre-match lineup & post-match blocks."
+      - "COMPETITION_STANDING_SLICE: compact visual standing snapshot for Vasco (position, points, last 5, objective gap) across ALL competitions Vasco plays (not limited to Brasileirao)."
+      - "PRESS_CONFERENCE_DIGEST: dedicated filter/tab separating coach & player press conference quotes from match reports."
+      - "DECISIVE_DAY_PROMOTER: temporarily boost BASE (Sub-20/Sub-17), FEMININO, FUTSAL, or AREIA to top prominence on finals or classics."
+      - "KIT_THEME_COLLECTION: keep seasonal palettes appendable in `ClubColorPalettes.kt` (build a collectible theme gallery rather than overwriting old kits)."
+    secondary_or_optional:
+      - "ANTI_SPOILER_MODE (V2 low priority): toggle hiding final scores/results from headlines and notifications until dismissed."
+      - "ON_THIS_DAY_OFFLINE ('Neste dia na Colina' — optional/favorite maybe): tiny offline table of historic Vasco dates displayed discreetly on matching days."
+  PERMANENTLY_EXCLUDED:
+    - "TICKET_RADAR / socio / bilheteria alerts (REJECTED)."
+  POST_SPRINT_REVIEW: "Tag/treat `feat/sprint-3-ui` as `alpha-1`. Do NOT merge into `main` and do NOT assume completion. Halt after push for Majesty + Tech Lead brainstorm and real-device QA."
+```

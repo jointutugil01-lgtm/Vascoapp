@@ -1,17 +1,19 @@
-# Club News
+# Vascoapp
 
-Aplicativo Android local-first para notícias e alertas de partidas do Vasco. A especificação completa está em [SPEC.md](SPEC.md).
+Aplicativo Android local-first para notícias e alertas de jogos do Vasco. A versão `alpha-1` aguarda revisão e testes em aparelho. A especificação está em [SPEC.md](SPEC.md).
 
-## Sprint 1
+## Como gerar o APK no Android Studio
 
-Inclui configuração Android, regras de domínio e persistência Room. A interface, a sincronização e a entrada do aplicativo serão implementadas nas próximas sprints.
+1. Instale o Android Studio, JDK 17 e Android SDK 35.
+2. Abra a pasta raiz do projeto. Se o Gradle Wrapper estiver ausente, instale o Gradle 8.9 e execute na raiz `gradle wrapper --gradle-version 8.9 --distribution-type bin`. O comando gera os arquivos oficiais do Wrapper.
+3. Sincronize o projeto com Gradle. No menu **Build**, selecione **Build Bundle(s) / APK(s) > Build APK(s)**.
+4. O APK de depuração estará em `app/build/outputs/apk/debug/app-debug.apk`.
+5. Transfira o APK para outro dispositivo Android 8.0 ou superior, abra o arquivo e permita a instalação por essa origem quando solicitado.
 
-## Compilação
-
-Requer JDK 17, Android SDK 35 e Gradle 8.9. Configure o SDK no Android Studio ou por `ANDROID_HOME`.
+Também é possível compilar e testar pelo terminal após gerar o Wrapper.
 
 ```sh
-gradle :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-O APK de depuração será gerado em `app/build/outputs/apk/debug/`. Nesta sprint ainda não há atividade inicial.
+As fontes padrão ficam em `DefaultSources.kt`. Jogos podem ser cadastrados em **Jogos** e os alertas respeitam a permissão do Android e o horário silencioso. A execução em segundo plano depende das restrições do dispositivo.

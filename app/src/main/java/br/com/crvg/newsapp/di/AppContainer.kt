@@ -13,6 +13,7 @@ import br.com.crvg.newsapp.data.repository.SourceRepository
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
 import br.com.crvg.newsapp.worker.AdaptiveSyncScheduler
 import br.com.crvg.newsapp.worker.NotificationHelper
+import br.com.crvg.newsapp.worker.MatchAlertDispatcher
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -35,5 +36,6 @@ class AppContainer(context: Context) {
     val sources by lazy { SourceRepository(database) }
     val settings by lazy { SettingsRepository(database) }
     val notifications by lazy { NotificationHelper(appContext) }
+    val matchAlerts by lazy { MatchAlertDispatcher(matches, settings, notifications) }
     val scheduler by lazy { AdaptiveSyncScheduler(appContext, matches) }
 }

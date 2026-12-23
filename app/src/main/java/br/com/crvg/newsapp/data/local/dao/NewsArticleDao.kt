@@ -26,6 +26,9 @@ interface NewsArticleDao {
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticleEntity>>
 
     @Query("SELECT * FROM news_articles WHERE id = :articleId LIMIT 1")
+    fun observeById(articleId: String): Flow<NewsArticleEntity?>
+
+    @Query("SELECT * FROM news_articles WHERE id = :articleId LIMIT 1")
     suspend fun getById(articleId: String): NewsArticleEntity?
 
     @Query("SELECT * FROM news_articles WHERE normalizedUrl = :url LIMIT 1")

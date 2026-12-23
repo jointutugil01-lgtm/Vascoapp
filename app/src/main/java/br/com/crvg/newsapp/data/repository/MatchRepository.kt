@@ -28,6 +28,14 @@ class MatchRepository(database: ClubNewsDatabase) {
 
     suspend fun upsert(event: MatchEvent) = dao.upsert(event.toEntity())
 
+    suspend fun getById(id: String): MatchEvent? = dao.getById(id)?.toDomain()
+
+    suspend fun claimPreMatch(id: String): Boolean = dao.claimPreMatch(id) == 1
+
+    suspend fun releasePreMatch(id: String) {
+        dao.releasePreMatch(id)
+    }
+
     suspend fun markPreMatchNotified(id: String) {
         dao.markPreMatchNotified(id)
     }

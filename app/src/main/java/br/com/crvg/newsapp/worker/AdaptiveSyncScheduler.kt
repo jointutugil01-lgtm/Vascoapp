@@ -65,6 +65,15 @@ class AdaptiveSyncScheduler(
         }, ContextCompat.getMainExecutor(context))
     }
 
+    fun scheduleMatchAlert(event: MatchEvent) {
+        val delay = (event.kickoffEpochMs - PRE_WINDOW_MS - System.currentTimeMillis()).coerceAtLeast(0)
+        val request = OneTimeWorkRequestBuilder<MatchAlertWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(MatchAlertWorker.KEY_MATCH_ID to event.id))
+            .build()
+        workManager.enqueueUniqueWork("match-alert-" + event.id, ExistingWorkPolicy.REPLACE, request)
+    }
+
     fun scheduleDailyCleanup() {
         val constraints = Constraints.Builder()
             .setRequiresCharging(true)

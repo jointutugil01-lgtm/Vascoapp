@@ -20,6 +20,15 @@ interface MatchEventDao {
     @Query("SELECT * FROM match_events WHERE estimatedEndEpochMs >= :from AND kickoffEpochMs <= :to ORDER BY kickoffEpochMs ASC")
     suspend fun getInWindow(from: Long, to: Long): List<MatchEventEntity>
 
+    @Query("SELECT * FROM match_events WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): MatchEventEntity?
+
+    @Query("UPDATE match_events SET notifiedPreMatch = 1 WHERE id = :id AND notifiedPreMatch = 0")
+    suspend fun claimPreMatch(id: String): Int
+
+    @Query("UPDATE match_events SET notifiedPreMatch = 0 WHERE id = :id")
+    suspend fun releasePreMatch(id: String): Int
+
     @Upsert
     suspend fun upsert(event: MatchEventEntity)
 

@@ -98,9 +98,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         for (event in upcoming) {
             if (!event.notifiedPreMatch && now in
                 (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) {
-                if (container.notifications.notifyMatch(event, container.settings.get(), System.currentTimeMillis())) {
-                    container.matches.markPreMatchNotified(event.id)
-                }
+                container.matchAlerts.dispatch(event)
             }
         }
 
