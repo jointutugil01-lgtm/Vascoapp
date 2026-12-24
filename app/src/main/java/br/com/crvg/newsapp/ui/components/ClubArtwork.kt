@@ -25,6 +25,7 @@ import br.com.crvg.newsapp.R
 import br.com.crvg.newsapp.domain.filter.TextNormalizer
 import br.com.crvg.newsapp.domain.util.ClubCrestSlug
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 fun CrossMark(modifier: Modifier = Modifier, color: Color = Color.White) {
@@ -76,8 +77,9 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, cre
         else if (isVasco) CrossMark(Modifier.requiredSize(34.dp), palette.accent)
         else Text(short, color = if (normalized == "madureira") Color(0xFFFFD54F) else Color.White,
             fontSize = 13.sp, fontWeight = FontWeight.Black)
-        if (!isVasco && !crestUrl.isNullOrBlank() && crestUrl.startsWith("https://")) {
-            AsyncImage(model = crestUrl, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)))
+        val safeCrestUrl = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" }
+        if (!isVasco && safeCrestUrl != null) {
+            AsyncImage(model = safeCrestUrl, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)))
         }
     }
 }

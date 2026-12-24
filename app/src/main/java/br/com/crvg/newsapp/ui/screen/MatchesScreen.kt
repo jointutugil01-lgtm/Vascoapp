@@ -27,7 +27,7 @@ fun MatchesScreen(state: MainUiState) {
     var selectedTab by remember { mutableStateOf("Próximos") }
     var selectedCompetition by remember { mutableStateOf(DefaultStandings.competitions.first()) }
     var remoteTables by remember { mutableStateOf<Map<String, CompetitionTable>?>(null) }
-    LaunchedEffect(Unit) { remoteTables = withContext(Dispatchers.IO) { RemoteStandings.load() } }
+    LaunchedEffect(Unit) { remoteTables = RemoteStandings.load() }
     LazyColumn(contentPadding = screenContentPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("Jogos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

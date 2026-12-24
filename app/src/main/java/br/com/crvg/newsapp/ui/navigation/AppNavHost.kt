@@ -88,8 +88,8 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                         beyondViewportPageCount = 1) { page ->
                         when (page) {
                             0 -> HomeScreen(state, viewModel, snackbar, heroVisible = !reader && pager.currentPage == 0, onOpen = { id ->
-                                viewModel.openArticle(id) {
-                                    nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
+                                if (br.com.crvg.newsapp.domain.util.ReaderRouteGuard.isValidArticleId(id)) viewModel.openArticle(id) {
+                                    if (nav.currentDestination?.route == "tabs") nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
                                 }
                             }, onOpenGames = { scope.launch { pager.animateScrollToPage(1) } })
                             1 -> MatchesScreen(state)
@@ -105,7 +105,8 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                     popEnterTransition = { fadeIn(tween(90)) },
                     popExitTransition = { fadeOut(tween(80)) }
                 ) { backStack ->
-                    ReaderScreen(backStack.arguments?.getString("id").orEmpty(), viewModel, onBack = { nav.popBackStack() })
+                    val id = backStack.arguments?.getString("id").orEmpty()
+                    ReaderScreen(id, viewModel, onBack = { if (!nav.popBackStack()) scope.launch { pager.scrollToPage(0) } })
                 }
             }
             if (!reader) Box(Modifier.align(Alignment.BottomCenter)) {
