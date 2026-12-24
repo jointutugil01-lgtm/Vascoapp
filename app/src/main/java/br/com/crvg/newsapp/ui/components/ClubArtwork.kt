@@ -48,7 +48,7 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
 }
 
 @Composable
-fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier) {
+fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, crestUrl: String? = null) {
     val context = LocalContext.current
     val palette = LocalClubPalette.current
     val normalized = TextNormalizer.normalize(name)
@@ -76,5 +76,8 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier) {
         else if (isVasco) CrossMark(Modifier.requiredSize(34.dp), palette.accent)
         else Text(short, color = if (normalized == "madureira") Color(0xFFFFD54F) else Color.White,
             fontSize = 13.sp, fontWeight = FontWeight.Black)
+        if (!isVasco && !crestUrl.isNullOrBlank() && crestUrl.startsWith("https://")) {
+            AsyncImage(model = crestUrl, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)))
+        }
     }
 }

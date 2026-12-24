@@ -10,18 +10,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.data.local.DefaultStandings
+import br.com.crvg.newsapp.data.local.RemoteStandings
+import br.com.crvg.newsapp.data.local.CompetitionTable
 import br.com.crvg.newsapp.domain.util.BroadcastExtractor
 import br.com.crvg.newsapp.domain.util.DecisiveDay
 import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MatchesScreen(state: MainUiState) {
     val p = LocalClubPalette.current
     var selectedTab by remember { mutableStateOf("Próximos") }
     var selectedCompetition by remember { mutableStateOf(DefaultStandings.competitions.first()) }
+    var remoteTables by remember { mutableStateOf<Map<String, CompetitionTable>?>(null) }
+    LaunchedEffect(Unit) { remoteTables = withContext(Dispatchers.IO) { RemoteStandings.load() } }
     LazyColumn(contentPadding = screenContentPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("Jogos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -50,7 +56,7 @@ fun MatchesScreen(state: MainUiState) {
                     }
                 }
             }
-            val table = DefaultStandings.tables[selectedCompetition]
+            val table = (remoteTables ?: DefaultStandings.tables)[selectedCompetition]
             if (table == null || table.rows.isEmpty()) item { Text("Tabela ainda não disponível para esta competição.", color = p.textSecondary) }
             else {
                 item { Text("${table.competition} · ${table.season}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }

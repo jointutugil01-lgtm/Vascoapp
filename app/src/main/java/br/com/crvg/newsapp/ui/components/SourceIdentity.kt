@@ -23,12 +23,13 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 @Composable
 fun SourceIdentity(sourceId: String?, sourceName: String, modifier: Modifier = Modifier, showHandle: Boolean = false) {
     val palette = LocalClubPalette.current
-    val icon = when (sourceId) {
-        "netvasco" -> R.drawable.ic_source_netvasco
-        "ge-vasco" -> R.drawable.ic_source_ge
-        "youtube-avascainos" -> R.drawable.ic_source_avascainos
-        "youtube-cazetv" -> R.drawable.ic_source_cazetv
-        "google-vasco" -> R.drawable.ic_source_google_news
+    val domain = when (sourceId) {
+        "netvasco" -> "netvasco.com.br"
+        "ge-vasco" -> "ge.globo.com"
+        "youtube-avascainos" -> "youtube.com"
+        "youtube-cazetv" -> "cazetv.com"
+        "google-vasco" -> "news.google.com"
+        "youtube-vascotv", "youtube-pedrosa", "youtube-garone", "youtube-futebol-maximo" -> "youtube.com"
         else -> null
     }
     val monogram = sourceName.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase().take(2).ifBlank { "N" }
@@ -42,8 +43,11 @@ fun SourceIdentity(sourceId: String?, sourceName: String, modifier: Modifier = M
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(palette.surfaceElevated), contentAlignment = Alignment.Center) {
-            if (icon != null) androidx.compose.foundation.Image(painterResource(icon), sourceName, Modifier.size(32.dp))
-            else Text(monogram, color = palette.textPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text(monogram, color = palette.textPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            if (!domain.isNullOrBlank() && domain.matches(Regex("[A-Za-z0-9.-]+"))) {
+                coil.compose.AsyncImage("https://www.google.com/s2/favicons?domain=$domain&sz=128", sourceName,
+                    Modifier.size(32.dp).clip(CircleShape))
+            }
         }
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             Text(sourceName, color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

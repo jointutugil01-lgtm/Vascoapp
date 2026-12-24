@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
@@ -120,7 +121,7 @@ private fun ThemePresetCard(preset: ThemePreset, selected: Boolean, modifier: Mo
         border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border)
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(background).then(Modifier.border(1.dp, ink.copy(alpha = 0.42f), CircleShape)), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().height(8.dp).rotate(-38f).background(sash))
             }
             Text(preset.label(), color = ink, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2)
