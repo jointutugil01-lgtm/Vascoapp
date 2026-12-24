@@ -37,7 +37,6 @@ fun MatchesScreen(state: MainUiState) {
             item { Text("Próximos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
             if (state.upcoming.isEmpty()) item { Text("Nenhum jogo agendado.", color = p.textSecondary) }
             items(state.upcoming, key = { "next-" + it.id }) { match ->
-                DecisiveDay.label(match)?.let { Text(it, color = p.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
                 MatchCard(BroadcastExtractor.forMatch(match, state.articles))
             }
             item { Text("Resultados recentes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
@@ -55,18 +54,31 @@ fun MatchesScreen(state: MainUiState) {
             if (table == null || table.rows.isEmpty()) item { Text("Tabela ainda não disponível para esta competição.", color = p.textSecondary) }
             else {
                 item { Text("${table.competition} · ${table.season}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("#  Clube", Modifier.weight(1f), color = p.textSecondary); Text("PTS  J  V  E  D", color = p.textSecondary)
-                } }
+                item { StandingsHeader() }
                 items(table.rows) { row ->
                     Surface(color = if (row.club == "Vasco") p.accentSoft else p.surface, shape = CircleShape) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${row.position}.  ${row.club}", Modifier.weight(1f), fontWeight = if (row.club == "Vasco") FontWeight.Bold else FontWeight.Normal)
-                            Text("${row.points}    ${row.played}   ${row.wins}   ${row.draws}   ${row.losses}", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("${row.position}. ${row.club}", Modifier.weight(1f), fontWeight = if (row.club == "Vasco") FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                            listOf(row.points, row.played, row.wins, row.draws, row.losses).forEachIndexed { index, value ->
+                                Text(value.toString(), Modifier.width(if (index == 0) 34.dp else 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"))
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StandingsHeader() {
+    val palette = LocalClubPalette.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("#  Clube", Modifier.weight(1f), color = palette.textSecondary)
+        listOf("PTS", "J", "V", "E", "D").forEachIndexed { index, label ->
+            Text(label, Modifier.width(if (index == 0) 34.dp else 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                color = palette.textSecondary, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"))
         }
     }
 }

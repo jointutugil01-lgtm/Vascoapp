@@ -131,31 +131,15 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                match?.let { "VAS x ${opponentCode(it)}" } ?: stringResource(R.string.app_name),
-                                color = palette.textPrimary,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                            Text(
-                                match?.let { if (isMatchLive(it, clockNow)) "AO VIVO" else UiFormatters.dateTime(it.kickoffEpochMs) }
-                                    ?: syncLabel(state.settings.lastSyncStatus),
-                                color = palette.textSecondary,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        }
-                        if (match != null && isMatchLive(match, clockNow)) {
-                            Box(Modifier.size(6.dp).background(palette.textSecondary, CircleShape))
-                        } else if (match != null) {
-                            Text(
-                                CountdownFormatter.format(match.kickoffEpochMs, clockNow).orEmpty(),
-                                color = palette.textSecondary,
-                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Text(match?.let { "VAS x ${opponentCode(it)}" } ?: stringResource(R.string.app_name), Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                        if (match != null) {
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    if (isMatchLive(match, clockNow)) Box(Modifier.size(6.dp).background(palette.textSecondary, CircleShape))
+                                    Text(if (isMatchLive(match, clockNow)) "AO VIVO" else CountdownFormatter.format(match.kickoffEpochMs, clockNow).orEmpty(), color = palette.textSecondary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                                Text(UiFormatters.dateTime(match.kickoffEpochMs), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
                         } else {
                             IconButton(onClick = viewModel::syncNow, modifier = Modifier.size(28.dp)) {
                                 Icon(Icons.Default.Refresh, "Atualizar", tint = palette.textSecondary, modifier = Modifier.size(18.dp))

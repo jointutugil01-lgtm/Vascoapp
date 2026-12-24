@@ -120,8 +120,7 @@ private fun ThemePresetCard(preset: ThemePreset, selected: Boolean, modifier: Mo
         border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border)
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(ink.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().background(ink))
+            Box(Modifier.size(36.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().height(8.dp).rotate(-38f).background(sash))
             }
             Text(preset.label(), color = ink, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2)
