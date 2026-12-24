@@ -1,91 +1,100 @@
 package br.com.crvg.newsapp.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import br.com.crvg.newsapp.domain.filter.ImageUrlFilter
-import br.com.crvg.newsapp.domain.filter.TextNormalizer
+import br.com.crvg.newsapp.domain.model.NewsArticle
+import br.com.crvg.newsapp.domain.model.ReliabilityBadge
+import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import br.com.crvg.newsapp.domain.model.NewsArticle
-import br.com.crvg.newsapp.ui.theme.LocalClubPalette
-import android.util.Log
-import br.com.crvg.newsapp.BuildConfig
 
 @Composable
-fun NewsCard(article: NewsArticle, now: Long, onClick: () -> Unit, onShare: () -> Unit = {}, onShareError: () -> Unit) {
-    val p = LocalClubPalette.current
+fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit, onHide: () -> Unit) {
+    val palette = LocalClubPalette.current
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     val imageUrl = ImageUrlFilter.filter(article.imageUrl)
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = ClubCardShape, color = p.surface, border = BorderStroke(1.dp, p.border)) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(78.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(p.surfaceElevated, p.accentSoft))), contentAlignment = Alignment.Center) {
-                var imageLoaded by remember(imageUrl) { mutableStateOf(false) }
-                if (imageUrl != null) AsyncImage(
-                    model = ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(), contentDescription = null,
-                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                    onSuccess = { imageLoaded = true },
-                    onError = { imageLoaded = false; if (BuildConfig.DEBUG) Log.w("NewsCard", "Falha ao carregar imagem: $imageUrl", it.result.throwable) }
-                )
-                if (!imageLoaded) Text(portalMonogram(article.sourceName), color = p.textSecondary, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                if (article.isVideo) Surface(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
-                    shape = RoundedCornerShape(8.dp), color = p.surface.copy(alpha = 0.9f)
-                ) {
-                    Text("▶ VÍDEO", Modifier.padding(horizontal = 6.dp, vertical = 3.dp), color = p.accent,
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable(article.id) { mutableStateOf(false) }
+    var textOverflows by remember(article.id) { mutableStateOf(false) }
+    val postText = remember(article.title, article.summary) {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(article.title) }
+            if (article.summary.isNotBlank()) {
+                append("\n")
+                withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(article.summary) }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ReliabilityLabel(article.reliability)
-                    Surface(shape = CircleShape, color = p.surfaceElevated, modifier = Modifier.weight(1f, fill = false)) {
-                        Text(article.category.label(), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = p.textSecondary,
-                            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onClick),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(article.sourceName, Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(UiFormatters.postDateTime(article.publishedAt), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+            Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 7.dp)) {
+                Text(
+                    postText,
+                    color = palette.textPrimary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = if (expanded) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { textOverflows = it.hasVisualOverflow }
+                )
+                if (textOverflows || expanded) {
+                    TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                        Text(if (expanded) "Ler menos" else "Ler mais", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                Text(article.title, color = if (article.isRead) p.textSecondary else p.textPrimary, style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (article.isRead) FontWeight.Medium else FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(article.sourceName + " · " + UiFormatters.relative(article.publishedAt, now), Modifier.weight(1f),
-                        color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onShare(); if (!ShareActions.share(context, article)) onShareError() }, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Share, "Compartilhar", tint = p.textSecondary, modifier = Modifier.size(17.dp))
+            }
+            if (imageUrl != null) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(article.category.label(), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
+                if (article.reliability == ReliabilityBadge.OFICIAL || article.reliability == ReliabilityBadge.RUMOR) ReliabilityLabel(article.reliability)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { if (!ShareActions.share(context, article)) onShareError() }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Share, "Compartilhar", tint = palette.textSecondary, modifier = Modifier.size(17.dp))
+                }
+                Box {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.MoreVert, "Mais opções", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Ocultar notícia") }, onClick = { menuExpanded = false; onHide() })
                     }
                 }
             }
         }
+        HorizontalDivider(color = palette.border.copy(alpha = 0.75f), thickness = 0.5.dp)
     }
-}
-private fun portalMonogram(source: String): String {
-    when (TextNormalizer.normalize(source)) {
-        "lance", "lance net" -> return "L!"
-        "ge", "ge vasco" -> return "GE"
-        "netvasco" -> return "NV"
-        "google noticias", "google news" -> return "GN"
-        "uol", "uol esporte" -> return "UOL"
-    }
-    val words = TextNormalizer.normalize(source).split(' ').filter { it.isNotBlank() && it != "vasco" }
-    if (words.isEmpty()) return "NV"
-    return if (words.size > 1) words.take(2).joinToString("") { it.take(1) }.uppercase() else words.first().take(2).uppercase()
 }

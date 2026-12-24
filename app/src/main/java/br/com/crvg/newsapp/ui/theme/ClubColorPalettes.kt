@@ -13,31 +13,32 @@ data class ClubPalette(
 
 object ClubColorPalettes {
     val ptbrRed = Color(0xFFC8102E)
+    val thirdKitRed = Color(0xFFC41625)
     val ptbrGold = Color(0xFFE5B94C)
     val ptbrGreen = Color(0xFF1B7A43)
     val darkHome = ClubPalette(
-        bg = Color(0xFF070709), surface = Color(0xFF131318), surfaceElevated = Color(0xFF1D1D24),
-        border = Color(0xFF292930), textPrimary = Color(0xFFF7F7FA), textSecondary = Color(0xFF9A9AA3),
-        accent = ptbrRed, accentSoft = Color(0x26C8102E), onAccent = Color.White,
-        confirmed = Color(0xFF30D158), setorista = Color(0xFF64D2FF), rumor = Color(0xFFFF9F0A),
-        glass = Color(0xB8121218), heroStart = Color(0xFF16161C), heroMiddle = Color(0xFF0C0C10),
-        heroEnd = Color(0xFF2B0810), sash = Color.White.copy(alpha = 0.085f), watermark = 0.14f, isDark = true
+        bg = Color(0xFF000000), surface = Color(0xFF080808), surfaceElevated = Color(0xFF111111),
+        border = Color(0xFF242424), textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFF9B9B9B),
+        accent = Color(0xFFE5E5E5), accentSoft = Color(0x18FFFFFF), onAccent = Color.Black,
+        confirmed = Color(0xFF30D158), setorista = Color(0xFF9B9B9B), rumor = Color(0xFF8B8B8B),
+        glass = Color(0xD0080808), heroStart = Color(0xFF0B0B0B), heroMiddle = Color(0xFF050505),
+        heroEnd = Color(0xFF000000), sash = Color.White.copy(alpha = 0.05f), watermark = 0.06f, isDark = true
     )
     val lightAway = ClubPalette(
-        bg = Color(0xFFF3F3F7), surface = Color.White, surfaceElevated = Color(0xFFEAEAF0),
-        border = Color(0xFFDCDCE4), textPrimary = Color(0xFF111114), textSecondary = Color(0xFF63636B),
+        bg = Color(0xFFFFFFFF), surface = Color.White, surfaceElevated = Color(0xFFF7F8FA),
+        border = Color(0xFFE6E7EA), textPrimary = Color(0xFF0F1419), textSecondary = Color(0xFF536471),
         accent = ptbrRed, accentSoft = Color(0x1AC8102E), onAccent = Color.White,
         confirmed = Color(0xFF1E8E3E), setorista = Color(0xFF0071E3), rumor = Color(0xFFC93400),
-        glass = Color(0xC7FFFFFF), heroStart = Color.White, heroMiddle = Color(0xFFF0F0F5),
-        heroEnd = Color(0xFFFBE6EA), sash = Color.Black.copy(alpha = 0.06f), watermark = 0.1f, isDark = false
+        glass = Color(0xD8FFFFFF), heroStart = Color.White, heroMiddle = Color(0xFFF7F8FA),
+        heroEnd = Color(0xFFFFFFFF), sash = Color.Black.copy(alpha = 0.04f), watermark = 0.04f, isDark = false
     )
     val thirdKit = ClubPalette(
-        bg = Color(0xFF050907), surface = Color(0xFF0F1713), surfaceElevated = Color(0xFF17231D),
-        border = Color(0x33D4AF37), textPrimary = Color(0xFFF7F5EC), textSecondary = Color(0xFFA5B0A9),
-        accent = Color(0xFFD4AF37), accentSoft = Color(0x26D4AF37), onAccent = Color(0xFF10160F),
-        confirmed = Color(0xFF30D158), setorista = Color(0xFF70D7FF), rumor = Color(0xFFFF9F0A),
-        glass = Color(0xC20D1511), heroStart = Color(0xFF12211A), heroMiddle = Color(0xFF09100C),
-        heroEnd = Color(0xFF261E0A), sash = Color(0xFFD4AF37).copy(alpha = 0.09f), watermark = 0.16f, isDark = true
+        bg = Color(0xFFFBF4D8), surface = Color(0xFFFFF9E5), surfaceElevated = Color(0xFFF6EECF),
+        border = Color(0xFFE3D59C), textPrimary = Color(0xFF1A170E), textSecondary = Color(0xFF6B6247),
+        accent = thirdKitRed, accentSoft = Color(0x1FC41625), onAccent = Color.White,
+        confirmed = Color(0xFF267A43), setorista = Color(0xFF536471), rumor = Color(0xFF766B54),
+        glass = Color(0xD9FBF4D8), heroStart = Color(0xFFFFF9E5), heroMiddle = Color(0xFFFBF4D8),
+        heroEnd = Color(0xFFF8EBC2), sash = Color(0xFFC41625).copy(alpha = 0.07f), watermark = 0.05f, isDark = false
     )
     fun forPreset(preset: ThemePreset): ClubPalette = when (preset) {
         ThemePreset.DARK_HOME -> darkHome

@@ -13,13 +13,13 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface NewsArticleDao {
-    @Query("SELECT * FROM news_articles WHERE isDismissed = 0 ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
+    @Query("SELECT * FROM news_articles WHERE isDismissed = 0 ORDER BY CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
     fun observeFeed(): Flow<List<NewsArticleEntity>>
 
-    @Query("SELECT * FROM news_articles WHERE category = :category AND isDismissed = 0 ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
+    @Query("SELECT * FROM news_articles WHERE category = :category AND isDismissed = 0 ORDER BY CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
     fun observeCategory(category: NewsCategory): Flow<List<NewsArticleEntity>>
 
-    @Query("SELECT * FROM news_articles WHERE isRead = 0 AND isDismissed = 0 AND publishedAt >= :epochMs ORDER BY isRead ASC, CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
+    @Query("SELECT * FROM news_articles WHERE isRead = 0 AND isDismissed = 0 AND publishedAt >= :epochMs ORDER BY CASE category WHEN 'PROFISSIONAL' THEN 3 WHEN 'BASE' THEN 2 WHEN 'FEMININO' THEN 2 ELSE 1 END DESC, publishedAt DESC, id ASC")
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticleEntity>>
 
     @Query("SELECT * FROM news_articles WHERE id = :articleId LIMIT 1")

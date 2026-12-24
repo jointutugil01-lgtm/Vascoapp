@@ -14,12 +14,14 @@ import java.util.Locale
 object UiFormatters {
     private val locale = Locale.forLanguageTag("pt-BR")
     private val dateTime = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
+    private val postDateTime = DateTimeFormatter.ofPattern("dd/MM · HH:mm", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val date = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val time = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val inputDate = DateTimeFormatter.ofPattern("dd/MM/uuuu", locale).withResolverStyle(ResolverStyle.STRICT)
     private val inputTime = DateTimeFormatter.ofPattern("HH:mm", locale).withResolverStyle(ResolverStyle.STRICT)
 
     fun dateTime(epoch: Long): String = dateTime.format(Instant.ofEpochMilli(epoch))
+    fun postDateTime(epoch: Long): String = postDateTime.format(Instant.ofEpochMilli(epoch))
     fun date(epoch: Long): String = date.format(Instant.ofEpochMilli(epoch))
     fun time(epoch: Long): String = time.format(Instant.ofEpochMilli(epoch))
     fun minute(value: Int): String = String.format(locale, "%02d:%02d", value / 60, value % 60)
@@ -62,6 +64,6 @@ fun NewsCategory.label(): String = when (this) {
 
 fun ThemePreset.label(): String = when (this) {
     ThemePreset.DARK_HOME -> "Camisas Negras"
-    ThemePreset.LIGHT_AWAY -> "Camisa Branca"
-    ThemePreset.THIRD_KIT -> "Terceiro uniforme"
+    ThemePreset.LIGHT_AWAY -> "Camisas Brancas"
+    ThemePreset.THIRD_KIT -> "3º Kit Amarelinho"
 }

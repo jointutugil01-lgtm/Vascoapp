@@ -1,10 +1,14 @@
 package br.com.crvg.newsapp.ui.screen
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,9 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import br.com.crvg.newsapp.BuildConfig
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.*
+import br.com.crvg.newsapp.ui.theme.ClubColorPalettes
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
@@ -32,19 +39,14 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel) {
         }
         item { SectionTitle("Aparência") }
         item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.Top) {
                 ThemePreset.entries.forEach { preset ->
-                    FilterChip(selected = settings.themePreset == preset, onClick = { viewModel.setTheme(preset) },
-                        label = { Text(preset.label(), maxLines = 1) })
-                }
-            }
-        }
-        item { SectionTitle("Sons sutis") }
-        item {
-            ClubSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    SwitchRow("Sons sutis", settings.subtleSoundsEnabled, viewModel::setSubtleSoundsEnabled)
+                    ThemePresetCard(
+                        preset = preset,
+                        selected = settings.themePreset == preset,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTheme(preset) }
+                    )
                 }
             }
         }
@@ -69,6 +71,10 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel) {
                 }
             }
         }
+        item {
+            Text(BuildConfig.VERSION_NAME, Modifier.fillMaxWidth().padding(top = 4.dp), color = LocalClubPalette.current.textSecondary,
+                style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
     }
     if (timePicker != null) {
         val start = timePicker == "start"
@@ -81,6 +87,45 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel) {
                 timePicker = null
             }
         )
+    }
+}
+
+@Composable
+private fun ThemePresetCard(preset: ThemePreset, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val background = when (preset) {
+        ThemePreset.DARK_HOME -> Color(0xFF000000)
+        ThemePreset.LIGHT_AWAY -> Color(0xFFFFFFFF)
+        ThemePreset.THIRD_KIT -> Color(0xFFFBF4D8)
+    }
+    val ink = when (preset) {
+        ThemePreset.DARK_HOME -> Color.White
+        ThemePreset.LIGHT_AWAY -> Color(0xFF0F1419)
+        ThemePreset.THIRD_KIT -> Color(0xFF1A170E)
+    }
+    val sash = when (preset) {
+        ThemePreset.DARK_HOME -> Color.White
+        ThemePreset.LIGHT_AWAY -> Color(0xFF0F1419)
+        ThemePreset.THIRD_KIT -> Color(0xFFC41625)
+    }
+    val border = if (selected) ClubColorPalettes.ptbrRed else when (preset) {
+        ThemePreset.DARK_HOME -> Color(0xFF292929)
+        ThemePreset.LIGHT_AWAY -> Color(0xFFE6E7EA)
+        ThemePreset.THIRD_KIT -> Color(0xFFE3D59C)
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = background,
+        border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(ink.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().background(ink))
+                Box(Modifier.fillMaxWidth().height(8.dp).rotate(-38f).background(sash))
+            }
+            Text(preset.label(), color = ink, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2)
+        }
     }
 }
 

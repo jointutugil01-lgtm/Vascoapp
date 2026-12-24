@@ -12,8 +12,8 @@ android {
         applicationId = "br.com.crvg.newsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "2.0-alpha2"
+        versionCode = 7
+        versionName = "3.0-a"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -22,7 +22,7 @@ android {
         if (buildType.name == "debug") {
             outputs.all {
                 (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                    "Colina_News_Alpha_v2.0-wave2-debug.apk"
+                    "Colina_News_Alpha_v3.0-a-debug.apk"
             }
         }
     }

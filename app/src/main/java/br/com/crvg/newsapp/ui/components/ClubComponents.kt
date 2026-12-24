@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
+import br.com.crvg.newsapp.ui.theme.ClubColorPalettes
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 
 val ClubCardShape = RoundedCornerShape(22.dp)
@@ -43,7 +44,7 @@ fun ReliabilityLabel(badge: ReliabilityBadge) {
     if (badge != ReliabilityBadge.OFICIAL && badge != ReliabilityBadge.RUMOR) return
     val palette = LocalClubPalette.current
     val color = when (badge) {
-        ReliabilityBadge.OFICIAL -> palette.confirmed
+        ReliabilityBadge.OFICIAL -> if (palette.isDark) ClubColorPalettes.ptbrRed else palette.accent
         ReliabilityBadge.CONFIRMADO, ReliabilityBadge.SETORISTA, ReliabilityBadge.NEUTRO -> palette.textSecondary
         ReliabilityBadge.RUMOR -> palette.rumor
     }
