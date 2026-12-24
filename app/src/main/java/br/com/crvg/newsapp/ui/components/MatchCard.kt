@@ -18,7 +18,7 @@ fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolea
     val p = LocalClubPalette.current
     ClubSurface(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(match.competition, color = p.accent, style = MaterialTheme.typography.labelLarge,
+            Text(match.competition + (br.com.crvg.newsapp.domain.util.DecisiveDay.label(match)?.let { " · $it" } ?: ""), color = p.accent, style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

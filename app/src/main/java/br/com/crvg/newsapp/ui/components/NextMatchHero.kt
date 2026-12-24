@@ -52,8 +52,8 @@ fun NextMatchHero(match: MatchEvent, now: Long, modifier: Modifier = Modifier) {
         }
         CrossMark(Modifier.align(Alignment.BottomEnd).offset(x = 22.dp, y = 24.dp).size(150.dp),
             p.accent.copy(alpha = p.watermark))
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Próximo Jogo • " + match.competition,
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text("Próximo Jogo" + (br.com.crvg.newsapp.domain.util.DecisiveDay.label(match)?.let { " • $it" } ?: "") + " • " + match.competition,
                 Modifier.background(p.accentSoft, CircleShape).padding(horizontal = 11.dp, vertical = 5.dp),
                 color = p.accent, style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

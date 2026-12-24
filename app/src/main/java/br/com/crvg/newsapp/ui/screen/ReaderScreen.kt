@@ -1,6 +1,12 @@
 package br.com.crvg.newsapp.ui.screen
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,7 +35,7 @@ import br.com.crvg.newsapp.BuildConfig
 import android.util.Log
 
 @Composable
-fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
+fun ReaderScreen(id: String, viewModel: MainViewModel, playClick: () -> Unit = {}, onBack: () -> Unit) {
     val flow = remember(id, viewModel) { viewModel.article(id) }
     val article by flow.collectAsStateWithLifecycle(initialValue = null)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,7 +44,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val scroll = rememberScrollState()
     LaunchedEffect(id, article?.imageUrl) {
-        if (article != null && ImageUrlFilter.filter(article?.imageUrl) == null && state.loadingArticleId == null) {
+        if (article != null && article?.isVideo != true && ImageUrlFilter.filter(article?.imageUrl) == null && state.loadingArticleId == null) {
             viewModel.loadFullArticle(id)
         }
     }
@@ -47,6 +53,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar") }
             Text("Leitura", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             article?.let { current -> IconButton(onClick = {
+                playClick()
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 if (!ShareActions.share(context, current)) viewModel.showMessage("Compartilhamento indisponível.")
             }) { Icon(Icons.Default.Share, contentDescription = "Compartilhar") } }
@@ -58,26 +65,29 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
         else {
             val heroImageUrl = ImageUrlFilter.filter(current.imageUrl)
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (heroImageUrl != null) AsyncImage(
-                    model = ImageRequest.Builder(context).data(heroImageUrl).crossfade(true).build(),
-                    contentDescription = "Imagem da matéria", modifier = Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 260.dp),
-                    contentScale = ContentScale.Crop,
-                    onError = { if (BuildConfig.DEBUG) Log.w("ReaderScreen", "Falha ao carregar imagem: $heroImageUrl", it.result.throwable) }
-                )
-                Text(current.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                val openVideo = { playClick(); runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.url))) }
+                    .onFailure { viewModel.showMessage("Não foi possível abrir o vídeo.") }; Unit }
+                if (heroImageUrl != null) Box(Modifier.fillMaxWidth().heightIn(min = if (current.isVideo) 220.dp else 170.dp, max = if (current.isVideo) 300.dp else 260.dp)
+                    .then(if (current.isVideo) Modifier.clickable(onClick = openVideo) else Modifier)) {
+                    AsyncImage(model = ImageRequest.Builder(context).data(heroImageUrl).crossfade(true).build(),
+                        contentDescription = if (current.isVideo) "Assistir vídeo no YouTube" else "Imagem da matéria",
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                        onError = { if (BuildConfig.DEBUG) Log.w("ReaderScreen", "Falha ao carregar imagem: $heroImageUrl", it.result.throwable) })
+                    if (current.isVideo) Icon(Icons.Default.PlayArrow, "Assistir no YouTube", Modifier.align(Alignment.Center).size(58.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), CircleShape).padding(8.dp), tint = palette.accent)
+                }
+                Text(current.title, style = if (current.isVideo) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(current.sourceName + " · " + UiFormatters.dateTime(current.publishedAt) + " BRT",
                     style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
-                ReliabilityLabel(current.reliability)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ReliabilityLabel(current.reliability)
+                    if (current.isVideo) Text("▶ VÍDEO", color = palette.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                }
+                if (current.isVideo) Button(onClick = openVideo, modifier = Modifier.fillMaxWidth()) { Text("Assistir no YouTube") }
                 (current.fullContent ?: current.summary).split("\n\n").filter { it.isNotBlank() }.forEach {
                     Text(it, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary)
                 }
-                if (current.fullContent == null || heroImageUrl == null) Button(
-                    onClick = { viewModel.loadFullArticle(id) }, enabled = state.loadingArticleId == null
-                ) {
-                    if (state.loadingArticleId == id) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Text(if (current.fullContent == null) "Carregar matéria completa" else "Buscar imagem da matéria")
-                }
-                TextButton(onClick = { if (!ShareActions.openOriginal(context, current.url)) viewModel.showMessage("Navegador indisponível.") }) {
+                TextButton(onClick = { playClick(); if (!ShareActions.openOriginal(context, current.url)) viewModel.showMessage("Navegador indisponível.") }) {
                     Text("Abrir no navegador")
                 }
             }

@@ -54,10 +54,11 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                 val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
                     isOfficialVascoSource = "youtube-vascotv" in sources)
                 if (resolved != old.reliability) updates[old.id] = resolved
+                coverage[old.id] = sources.size.coerceAtLeast(old.sourceCount)
             } else {
                 val best = group.minWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
                 inserts.add(best.copy(reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary,
-                    isOfficialVascoSource = "youtube-vascotv" in sources)))
+                    isOfficialVascoSource = "youtube-vascotv" in sources), sourceCount = sources.size.coerceAtLeast(1)))
                 coverage[best.id] = sources.size.coerceAtLeast(1)
             }
         }

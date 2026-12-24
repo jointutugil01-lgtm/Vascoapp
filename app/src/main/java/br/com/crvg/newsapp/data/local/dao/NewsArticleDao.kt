@@ -34,6 +34,9 @@ interface NewsArticleDao {
     @Query("SELECT * FROM news_articles WHERE publishedAt >= :since ORDER BY publishedAt DESC")
     suspend fun getRecentSince(since: Long): List<NewsArticleEntity>
 
+    @Query("UPDATE news_articles SET sourceCount = max(sourceCount, :count) WHERE id = :id")
+    suspend fun updateSourceCount(id: String, count: Int): Int
+
     @Query("UPDATE news_articles SET reliability = :badge WHERE id = :id")
     suspend fun updateReliability(id: String, badge: ReliabilityBadge): Int
 

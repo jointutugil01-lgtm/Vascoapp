@@ -16,7 +16,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
 
-@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 7, exportSchema = false)
+@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 8, exportSchema = false)
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun newsArticleDao(): NewsArticleDao
@@ -124,10 +124,15 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE app_settings ADD COLUMN subtleSoundsEnabled INTEGER NOT NULL DEFAULT 0")
             }
         }
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE news_articles ADD COLUMN sourceCount INTEGER NOT NULL DEFAULT 1")
+            }
+        }
         @Volatile private var instance: ClubNewsDatabase? = null
         fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(SeedCallback()).build().also { instance = it }
         }
     }

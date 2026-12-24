@@ -31,7 +31,7 @@ import android.util.Log
 import br.com.crvg.newsapp.BuildConfig
 
 @Composable
-fun NewsCard(article: NewsArticle, now: Long, onClick: () -> Unit, onShareError: () -> Unit) {
+fun NewsCard(article: NewsArticle, now: Long, onClick: () -> Unit, onShare: () -> Unit = {}, onShareError: () -> Unit) {
     val p = LocalClubPalette.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -69,7 +69,7 @@ fun NewsCard(article: NewsArticle, now: Long, onClick: () -> Unit, onShareError:
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(article.sourceName + " · " + UiFormatters.relative(article.publishedAt, now), Modifier.weight(1f),
                         color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); if (!ShareActions.share(context, article)) onShareError() }, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onShare(); if (!ShareActions.share(context, article)) onShareError() }, modifier = Modifier.size(30.dp)) {
                         Icon(Icons.Default.Share, "Compartilhar", tint = p.textSecondary, modifier = Modifier.size(17.dp))
                     }
                 }

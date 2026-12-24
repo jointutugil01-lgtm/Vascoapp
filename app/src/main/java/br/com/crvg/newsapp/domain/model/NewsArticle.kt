@@ -20,5 +20,6 @@ data class NewsArticle(
     val fetchedAt: Long,
     val isRead: Boolean = false,
     val isDismissed: Boolean = false,
-    val isVideo: Boolean = false
+    val isVideo: Boolean = false,
+    val sourceCount: Int = 1
 )
