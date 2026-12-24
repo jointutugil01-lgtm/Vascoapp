@@ -22,9 +22,10 @@ object ReliabilityResolver {
         matchedSourceIds: Set<String>,
         title: String = "",
         body: String = "",
-        isOfficialVascoSource: Boolean = false
+        isOfficialVascoSource: Boolean = false,
+        sourceCount: Int = matchedSourceIds.distinct().size
     ): ReliabilityBadge {
-        if (containsUnconfirmedTransferCue(title, body)) return ReliabilityBadge.RUMOR
+        if (tier != SourceTier.TIER_1 && sourceCount < 2 && matchedSourceIds.distinct().size < 2 && containsUnconfirmedTransferCue(title, body)) return ReliabilityBadge.RUMOR
         return if (isOfficialVascoSource) ReliabilityBadge.OFICIAL else ReliabilityBadge.NEUTRO
     }
 }

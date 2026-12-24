@@ -22,13 +22,13 @@ fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolea
                 fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ClubCrest(match.homeTeam, match.isHome)
+                    ClubCrest(match.homeTeam, match.isHome, crestUrl = if (match.isHome) null else match.crestUrl)
                     Text(match.homeTeam.uppercase(), textAlign = TextAlign.Center, color = p.textPrimary,
                         style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Text("×", Modifier.padding(horizontal = 8.dp), color = p.textSecondary)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ClubCrest(match.awayTeam, !match.isHome)
+                    ClubCrest(match.awayTeam, !match.isHome, crestUrl = if (match.isHome) match.crestUrl else null)
                     Text(match.awayTeam.uppercase(), textAlign = TextAlign.Center, color = p.textPrimary,
                         style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

@@ -54,7 +54,6 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showHeader by remember { mutableStateOf(true) }
-    val transfers = remember(state.articles) { TransferTracker.group(state.articles) }
 
     LaunchedEffect(listState) {
         var previousPosition = 0
@@ -74,7 +73,6 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item(key = "header_space") { Spacer(Modifier.height(76.dp)) }
-                if (transfers.isNotEmpty()) item(key = "transfer_tracker") { TransferTrackerTimeline(transfers) }
                 if (state.articles.isEmpty()) {
                     if (syncing) item { FeedLoadingSkeletons() }
                     else item {
@@ -82,7 +80,9 @@ fun HomeScreen(
                     }
                 }
                 items(state.articles, key = { it.id }) { article ->
-                    NewsCard(
+                    val transferStage = TransferTracker.classify(article.title + " " + article.summary)
+                    if (transferStage != null) TransferQuote(article.title, transferStage.name.replace("AVANCADO", "AVANÇADO")) { onOpen(article.id) }
+                    else NewsCard(
                         article = article,
                         onClick = { onOpen(article.id) },
                         onShareError = { viewModel.showMessage("Não há aplicativo disponível para compartilhar.") },
@@ -162,6 +162,16 @@ fun HomeScreen(
                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Voltar ao topo")
             }
         }
+    }
+}
+
+@Composable
+private fun TransferQuote(title: String, status: String, onClick: () -> Unit) {
+    val palette = LocalClubPalette.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Text("MERCADO · $status", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(title, Modifier.fillMaxWidth().padding(top = 5.dp).background(palette.surface, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(12.dp), color = palette.textPrimary, style = MaterialTheme.typography.bodyMedium)
+        HorizontalDivider(color = palette.border.copy(alpha = 0.75f), thickness = 0.5.dp)
     }
 }
 

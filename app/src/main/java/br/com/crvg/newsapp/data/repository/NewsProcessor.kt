@@ -52,7 +52,7 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                 val bestTier = (group.map { it.sourceTier } + old.sourceTier).minBy { it.ordinal }
                 val body = listOf(old.summary, old.fullContent.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
                 val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
-                    isOfficialVascoSource = "youtube-vascotv" in sources)
+                    isOfficialVascoSource = "youtube-vascotv" in sources, sourceCount = maxOf(sources.size, old.sourceCount))
                 if (resolved != old.reliability) updates[old.id] = resolved
                 coverage[old.id] = sources.size.coerceAtLeast(old.sourceCount)
             } else {
@@ -64,5 +64,9 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
         }
         return PreparedNews(inserts, updates, coverage)
     }
-    private fun duplicate(a: NewsArticle, b: NewsArticle) = ArticleDeduplicator.isDuplicate(a.normalizedUrl, a.normalizedTitle, b.normalizedUrl, b.normalizedTitle)
+    private fun duplicate(a: NewsArticle, b: NewsArticle): Boolean {
+        val sameUrl = a.normalizedUrl.isNotBlank() && a.normalizedUrl == b.normalizedUrl
+        val inWindow = kotlin.math.abs(a.publishedAt - b.publishedAt) <= ArticleDeduplicator.DEDUP_WINDOW_MS
+        return sameUrl || (inWindow && ArticleDeduplicator.titleSimilarity(a.title, b.title) >= ArticleDeduplicator.TITLE_THRESHOLD)
+    }
 }

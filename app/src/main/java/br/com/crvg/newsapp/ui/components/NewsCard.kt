@@ -81,6 +81,7 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
             }
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(article.category.label(), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
+                if (article.sourceCount >= 2) Text("Em ${article.sourceCount} fontes", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
                 if (article.reliability == ReliabilityBadge.OFICIAL || article.reliability == ReliabilityBadge.RUMOR) ReliabilityLabel(article.reliability)
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { if (!ShareActions.share(context, article)) onShareError() }, modifier = Modifier.size(32.dp)) {

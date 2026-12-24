@@ -14,7 +14,8 @@ data class MatchEvent(
     val scoreSummary: String? = null,
     val notifiedPreMatch: Boolean = false,
     val updatedAt: Long,
-    val isHome: Boolean = MatchVenueClassifier.isHome(opponent, venue)
+    val isHome: Boolean = MatchVenueClassifier.isHome(opponent, venue),
+    val crestUrl: String? = null
 ) {
     val homeTeam: String get() = if (isHome) "Vasco" else opponent
     val awayTeam: String get() = if (isHome) opponent else "Vasco"

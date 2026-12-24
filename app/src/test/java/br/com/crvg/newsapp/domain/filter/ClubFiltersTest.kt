@@ -54,4 +54,15 @@ class ClubFiltersTest {
             SourceTier.TIER_3, 0, setOf("a"), "Vasco negocia reforço"
         ))
     }
+
+    @Test fun headlineDedupStripsOutletAndAccents() {
+        assertEquals("vasco negocia reforco", ArticleDeduplicator.normalizeHeadline("Vasco negocia reforço - ge"))
+        assertEquals(1.0, ArticleDeduplicator.titleSimilarity("Vasco negocia reforço - ge", "VASCO NEGOCIA REFORCO - NETVASCO"), 0.0)
+    }
+
+    @Test fun tierOneAndCorroboratedReportsNeverShowRumor() {
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_1, 0, setOf("ge"), "Vasco negocia reforço"))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_2, 0, setOf("ge", "netvasco"), "Vasco negocia reforço"))
+        assertEquals(ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("google"), "Vasco negocia reforço", sourceCount = 2))
+    }
 }

@@ -46,6 +46,8 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val scroll = rememberScrollState()
     var lightbox by remember { mutableStateOf(false) }
+    var expanded by remember(id) { mutableStateOf(false) }
+    DisposableEffect(id) { onDispose { lightbox = false } }
     LaunchedEffect(id, article?.imageUrl) {
         if (article != null && article?.isVideo != true && ImageUrlFilter.filter(article?.imageUrl) == null && state.loadingArticleId == null) viewModel.loadFullArticle(id)
     }
@@ -70,7 +72,10 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
                     if (current.isVideo) Text("▶ VÍDEO", color = palette.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 Text(current.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = palette.textPrimary)
-                (current.fullContent ?: current.summary).split("\n\n").filter { it.isNotBlank() }.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary) }
+                val body = current.fullContent ?: current.summary
+                var bodyOverflow by remember(current.id) { mutableStateOf(false) }
+                Text(body, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary, maxLines = if (expanded) Int.MAX_VALUE else 7, onTextLayout = { bodyOverflow = it.hasVisualOverflow })
+                if (bodyOverflow || expanded) TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text(if (expanded) "Ler menos" else "Ler mais...") }
                 if (imageUrl != null) Box(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                     AsyncImage(ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(), if (current.isVideo) "Miniatura do vídeo" else "Imagem da matéria",
                         Modifier.fillMaxWidth().heightIn(max = 480.dp).clickable { if (current.isVideo) openVideo() else lightbox = true }, contentScale = ContentScale.Fit)
@@ -92,9 +97,14 @@ private fun ImageLightbox(url: String, onClose: () -> Unit) {
     var offsetX by remember(url) { mutableFloatStateOf(0f) }
     var offsetY by remember(url) { mutableFloatStateOf(0f) }
     val transform = rememberTransformableState { zoom, pan, _ -> scale = (scale * zoom).coerceIn(1f, 5f); offsetX += pan.x; offsetY += pan.y }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = false)) {
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-            AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offsetX; translationY = offsetY }.transformable(transform), contentScale = ContentScale.Fit)
+            var loaded by remember(url) { mutableStateOf(false) }
+            var failed by remember(url) { mutableStateOf(false) }
+            AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offsetX; translationY = offsetY }.transformable(transform), contentScale = ContentScale.Fit,
+                onSuccess = { loaded = true }, onError = { failed = true })
+            if (!loaded && !failed) CircularProgressIndicator(Modifier.align(Alignment.Center), color = androidx.compose.ui.graphics.Color.White)
+            if (failed) Text("Não foi possível carregar a imagem.", Modifier.align(Alignment.Center).padding(24.dp), color = androidx.compose.ui.graphics.Color.White)
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) { Icon(Icons.Default.Close, "Fechar", tint = androidx.compose.ui.graphics.Color.White) }
         }
     }
