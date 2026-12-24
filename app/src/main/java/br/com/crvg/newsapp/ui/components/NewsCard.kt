@@ -52,7 +52,7 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(article.sourceName, Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                SourceIdentity(article.sourceId, article.sourceName, Modifier.weight(1f))
                 Text(UiFormatters.postDateTime(article.publishedAt), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
             Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 7.dp)) {
@@ -66,7 +66,7 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
                 )
                 if (textOverflows || expanded) {
                     TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
-                        Text(if (expanded) "Ler menos" else "Ler mais", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
+                        Text(if (expanded) "Ler menos" else "Ler mais...", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -75,7 +75,8 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
                     model = ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(),
                     contentDescription = null,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter
                 )
             }
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

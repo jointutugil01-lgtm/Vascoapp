@@ -40,7 +40,7 @@ jobs:
       - name: Publicar APK de depuração
         uses: actions/upload-artifact@v4
         with:
-          name: Colina_News_Alpha_v3.0-a-debug
-          path: app/build/outputs/apk/debug/Colina_News_Alpha_v3.0-a-debug.apk
+          name: Colina_News_Alpha_v3.0-b-debug
+          path: app/build/outputs/apk/debug/Colina_News_Alpha_v3.0-b-debug.apk
           if-no-files-found: error
           retention-days: 7
