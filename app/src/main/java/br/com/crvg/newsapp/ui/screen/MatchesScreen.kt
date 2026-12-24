@@ -13,27 +13,23 @@ import br.com.crvg.newsapp.data.local.DefaultStandings
 import br.com.crvg.newsapp.domain.util.BroadcastExtractor
 import br.com.crvg.newsapp.domain.util.DecisiveDay
 import br.com.crvg.newsapp.ui.components.MatchCard
-import br.com.crvg.newsapp.ui.components.PortugalBrazilDivider
 import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
 
 @Composable
-fun MatchesScreen(state: MainUiState, playClick: () -> Unit = {}) {
+fun MatchesScreen(state: MainUiState) {
     val p = LocalClubPalette.current
     var selectedTab by remember { mutableStateOf("Próximos") }
     var selectedCompetition by remember { mutableStateOf(DefaultStandings.competitions.first()) }
     LazyColumn(contentPadding = screenContentPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Jogos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                PortugalBrazilDivider()
-            }
+            Text("Jogos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Próximos", "Tabela").forEach { tab ->
-                    FilterChip(selectedTab == tab, { playClick(); selectedTab = tab }, label = { Text(tab) })
+                    FilterChip(selectedTab == tab, { selectedTab = tab }, label = { Text(tab) })
                 }
             }
         }
@@ -51,7 +47,7 @@ fun MatchesScreen(state: MainUiState, playClick: () -> Unit = {}) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DefaultStandings.competitions.forEach { competition ->
-                        FilterChip(selectedCompetition == competition, { playClick(); selectedCompetition = competition }, label = { Text(competition) })
+                        FilterChip(selectedCompetition == competition, { selectedCompetition = competition }, label = { Text(competition) })
                     }
                 }
             }

@@ -33,20 +33,13 @@ data class MainUiState(
     val results: List<MatchEvent> = emptyList(),
     val sources: List<NewsSource> = emptyList(),
     val settings: AppSettings = AppSettings(),
-    val selectedCategory: NewsCategory? = null,
-    val unreadCounts: Map<NewsCategory, Int> = emptyMap(),
-    val categoryCounts: Map<NewsCategory, Int> = emptyMap(),
     val now: Long = System.currentTimeMillis(),
     val loadingArticleId: String? = null,
     val message: String? = null
-) {
-    val visibleArticles: List<NewsArticle>
-        get() = selectedCategory?.let { category -> articles.filter { it.category == category } } ?: articles
-}
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(private val container: AppContainer) : ViewModel() {
-    private val selection = MutableStateFlow<NewsCategory?>(null)
     private val loadingArticle = MutableStateFlow<String?>(null)
     private val messages = MutableStateFlow<String?>(null)
     private val ticks = flow {
@@ -78,18 +71,12 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             results = games.third,
             sources = sources,
             settings = settings,
-            unreadCounts = articles.filterNot { it.isRead }.groupingBy { it.category }.eachCount(),
-            categoryCounts = articles.groupingBy { it.category }.eachCount(),
             now = games.first
         )
     }
-    val uiState = combine(base, selection, loadingArticle, messages) { state, selected, loading, message ->
-        state.copy(selectedCategory = selected, loadingArticleId = loading, message = message)
+    val uiState = combine(base, loadingArticle, messages) { state, loading, message ->
+        state.copy(loadingArticleId = loading, message = message)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState())
-
-    fun selectCategory(category: NewsCategory) {
-        selection.value = if (selection.value == category) null else category
-    }
 
     fun article(id: String): Flow<NewsArticle?> = container.news.article(id)
 
@@ -127,8 +114,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun getUnreadSince(epochMs: Long): Flow<List<NewsArticle>> = container.news.getUnreadSince(epochMs)
 
     fun setTheme(preset: ThemePreset) = action { container.settings.setThemePreset(preset) }
-    fun setSubtleSoundsEnabled(enabled: Boolean) = action { container.settings.setSubtleSoundsEnabled(enabled) }
-
     fun setNotification(category: NewsCategory, enabled: Boolean) =
         action { container.settings.setCategoryNotification(category, enabled) }
 

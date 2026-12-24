@@ -35,7 +35,7 @@ import br.com.crvg.newsapp.BuildConfig
 import android.util.Log
 
 @Composable
-fun ReaderScreen(id: String, viewModel: MainViewModel, playClick: () -> Unit = {}, onBack: () -> Unit) {
+fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     val flow = remember(id, viewModel) { viewModel.article(id) }
     val article by flow.collectAsStateWithLifecycle(initialValue = null)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -53,7 +53,6 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, playClick: () -> Unit = {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar") }
             Text("Leitura", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             article?.let { current -> IconButton(onClick = {
-                playClick()
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 if (!ShareActions.share(context, current)) viewModel.showMessage("Compartilhamento indisponível.")
             }) { Icon(Icons.Default.Share, contentDescription = "Compartilhar") } }
@@ -65,7 +64,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, playClick: () -> Unit = {
         else {
             val heroImageUrl = ImageUrlFilter.filter(current.imageUrl)
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val openVideo = { playClick(); runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.url))) }
+                val openVideo = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.url))) }
                     .onFailure { viewModel.showMessage("Não foi possível abrir o vídeo.") }; Unit }
                 if (heroImageUrl != null) Box(Modifier.fillMaxWidth().heightIn(min = if (current.isVideo) 220.dp else 170.dp, max = if (current.isVideo) 300.dp else 260.dp)
                     .then(if (current.isVideo) Modifier.clickable(onClick = openVideo) else Modifier)) {
@@ -87,7 +86,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, playClick: () -> Unit = {
                 (current.fullContent ?: current.summary).split("\n\n").filter { it.isNotBlank() }.forEach {
                     Text(it, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary)
                 }
-                TextButton(onClick = { playClick(); if (!ShareActions.openOriginal(context, current.url)) viewModel.showMessage("Navegador indisponível.") }) {
+                TextButton(onClick = { if (!ShareActions.openOriginal(context, current.url)) viewModel.showMessage("Navegador indisponível.") }) {
                     Text("Abrir no navegador")
                 }
             }
