@@ -1,0 +1,15 @@
+{
+  "competitions": [
+    {
+      "competition": "Carioca",
+      "season": "2025 (snapshot local)",
+      "rows": [
+        { "position": 1, "club": "Flamengo", "points": 23, "played": 11, "wins": 7, "draws": 2, "losses": 2 },
+        { "position": 2, "club": "Volta Redonda", "points": 20, "played": 11, "wins": 6, "draws": 2, "losses": 3 },
+        { "position": 3, "club": "Fluminense", "points": 17, "played": 11, "wins": 4, "draws": 5, "losses": 2 },
+        { "position": 4, "club": "Vasco", "points": 17, "played": 11, "wins": 4, "draws": 5, "losses": 2 }
+      ]
+    },
+    { "competition": "Brasileirão", "season": "2025", "rows": [] }
+  ]
+}
