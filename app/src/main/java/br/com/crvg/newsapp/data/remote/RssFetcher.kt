@@ -78,7 +78,8 @@ class RssFetcher(private val client: OkHttpClient) {
             if (isImage) element.attr("url").ifBlank { element.attr("href") }.takeIf(String::isNotBlank)?.let { checkedImage(baseUrl, it, title) } else null
         }
         val embeddedImage = summaryElement?.let { block ->
-            Jsoup.parseBodyFragment(block.text()).selectFirst("img[src], img[data-src]")?.let { img ->
+            val markup = block.data().ifBlank { block.html() }
+            Jsoup.parseBodyFragment(markup).selectFirst("img[src], img[data-src]")?.let { img ->
                 checkedImage(baseUrl, img.attr("src").ifBlank { img.attr("data-src") }, title)
             }
         }

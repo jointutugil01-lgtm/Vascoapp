@@ -47,6 +47,7 @@ class NewsRepository(database: ClubNewsDatabase, private val cache: FeedMemoryCa
         dao.addSourceAssociations(id, sourceIds, observedAt)
         cache.invalidate()
     }
+    suspend fun updateImageUrl(id: String, url: String) { dao.updateImageUrl(id, url); cache.invalidate() }
     suspend fun updateReliability(id: String, badge: ReliabilityBadge) { dao.updateReliability(id, badge); cache.invalidate() }
     suspend fun fetchAndCacheArticleContent(id: String): String? {
         val article = dao.getById(id) ?: return null

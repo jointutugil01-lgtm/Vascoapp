@@ -54,6 +54,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val existingSourceIds = container.news.sourceIds(existing.map { it.id })
         val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt, existingSourceIds) }
         prepared.reliabilityUpdates.forEach { (id, badge) -> container.news.updateReliability(id, badge) }
+        prepared.imageUpdates.forEach { (id, imageUrl) -> container.news.updateImageUrl(id, imageUrl) }
         val newArticleIds = prepared.newArticles.map { it.id }.toSet()
         prepared.sourceCoverage.filterKeys { it !in newArticleIds }.forEach { (id, sourceIds) -> container.news.addSourceAssociations(id, sourceIds, fetchedAt) }
         val inserted = mutableListOf<br.com.crvg.newsapp.domain.model.NewsArticle>()

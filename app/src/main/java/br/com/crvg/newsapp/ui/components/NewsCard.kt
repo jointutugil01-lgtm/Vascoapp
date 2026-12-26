@@ -2,7 +2,6 @@ package br.com.crvg.newsapp.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
@@ -12,41 +11,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.withStyle
-import br.com.crvg.newsapp.domain.filter.ImageUrlFilter
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
 
 @Composable
 fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit, onHide: () -> Unit, transferStatus: String? = null) {
     val palette = LocalClubPalette.current
     val context = LocalContext.current
-    val imageUrl = ImageUrlFilter.filter(article.imageUrl)
+    val imageUrl = ArticleMediaUrl.resolve(article)
     var menuExpanded by remember { mutableStateOf(false) }
     var expanded by rememberSaveable(article.id) { mutableStateOf(false) }
-    var textOverflows by remember(article.id) { mutableStateOf(false) }
-    val postText = remember(article.title, article.summary) {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(article.title) }
-            if (article.summary.isNotBlank()) {
-                append("\n")
-                withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(article.summary) }
-            }
-        }
-    }
-
+    var titleOverflows by remember(article.id, article.title) { mutableStateOf(false) }
+    var summaryOverflows by remember(article.id, article.summary) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp)) {
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
@@ -55,34 +39,34 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
                 SourceIdentity(article.sourceId, article.sourceName, Modifier.weight(1f))
                 Text(UiFormatters.postDateTime(article.publishedAt), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
-            Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 7.dp)) {
+            Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 10.dp)) {
                 if (transferStatus != null) {
-                    Text("MERCADO · $transferStatus", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("MERCADO  /  $transferStatus", Modifier.padding(bottom = 5.dp), color = palette.accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    postText,
+                    article.title,
                     color = palette.textPrimary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = if (expanded) Int.MAX_VALUE else 3,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { textOverflows = it.hasVisualOverflow }
+                    onTextLayout = { titleOverflows = it.hasVisualOverflow }
                 )
-                if (textOverflows || expanded) {
+                if (article.summary.isNotBlank()) {
+                    Text(article.summary, Modifier.padding(top = 4.dp), color = palette.textSecondary, style = MaterialTheme.typography.bodyMedium,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { summaryOverflows = it.hasVisualOverflow })
+                }
+                if (titleOverflows || summaryOverflows || expanded) {
                     TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
-                        Text(if (expanded) "Ler menos" else "Ler mais...", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
+                        Text(if (expanded) "Ler menos" else "Ler mais...", color = palette.accent, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
-            if (imageUrl != null) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter
-                )
+            if (imageUrl != null || article.isVideo) {
+                ArticleMedia(article, Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f), onClick = onClick)
             }
-            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(article.category.label(), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
                 if (article.sourceCount >= 2) Text("Em ${article.sourceCount} fontes", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
                 if (article.reliability == ReliabilityBadge.OFICIAL || article.reliability == ReliabilityBadge.RUMOR) ReliabilityLabel(article.reliability)

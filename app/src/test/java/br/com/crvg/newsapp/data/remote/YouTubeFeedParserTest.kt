@@ -9,6 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YouTubeFeedParserTest {
+    @Test fun extractsImageFromHtmlInsideDescriptionCdata() {
+        val now = 1_800_000_000_000L
+        val xml = """<rss><channel><item><title>Vasco vence</title><link>https://site.test/noticia</link><pubDate>${java.time.Instant.ofEpochMilli(now).toString()}</pubDate><description><![CDATA[<p>Resumo</p><img src="https://site.test/vasco.jpg"/>]]></description></item></channel></rss>"""
+        val item = RssFetcher(OkHttpClient()).parseXml(xml, "https://site.test/rss", now, isVideo = false).single()
+        assertEquals("https://site.test/vasco.jpg", item.imageUrl)
+    }
+
     @Test fun parsesAtomVideoAndDropsEntriesOutsideSevenDayWindow() {
         val now = 1_800_000_000_000L
         val fresh = java.time.Instant.ofEpochMilli(now - 60_000).toString()

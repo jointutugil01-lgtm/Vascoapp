@@ -33,6 +33,12 @@ class NewsFeedRankingTest {
         assertEquals(listOf("n1", "n2", "v1", "n3", "v2", "v3"), ids)
     }
 
+    @Test fun videoInterleavingNeverMovesOlderStoriesAheadOfFreshNews() {
+        val freshNews = article("fresh", SourceTier.TIER_3, 1, now - 30_000)
+        val olderVideo = article("older-video", SourceTier.TIER_1, 1, now - 8 * 60 * 60 * 1000, video = true)
+        assertEquals(listOf("fresh", "older-video"), NewsFeedRanking.sort(listOf(olderVideo, freshNews), now).map { it.id })
+    }
+
     private fun article(id: String, tier: SourceTier, sources: Int, published: Long, badge: ReliabilityBadge = ReliabilityBadge.NEUTRO, video: Boolean = false) =
         NewsArticle(id, id, id, "", url = "https://example.test/$id", normalizedUrl = id, sourceId = id, sourceName = id,
             sourceTier = tier, category = NewsCategory.PROFISSIONAL, reliability = badge, clickbaitScore = 0, publishedAt = published,

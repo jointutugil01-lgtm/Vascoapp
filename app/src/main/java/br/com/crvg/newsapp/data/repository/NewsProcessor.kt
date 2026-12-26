@@ -9,7 +9,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 data class PreparedNews(
     val newArticles: List<NewsArticle>,
     val reliabilityUpdates: Map<String, ReliabilityBadge>,
-    val sourceCoverage: Map<String, Set<String>> = emptyMap()
+    val sourceCoverage: Map<String, Set<String>> = emptyMap(),
+    val imageUpdates: Map<String, String> = emptyMap()
 )
 class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
     private val strictClubSources = setOf("espn-futebol", "youtube-futebol-maximo", "youtube-cazetv")
@@ -52,6 +53,7 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
         val inserts = mutableListOf<NewsArticle>()
         val updates = mutableMapOf<String, ReliabilityBadge>()
         val coverage = mutableMapOf<String, Set<String>>()
+        val imageUpdates = mutableMapOf<String, String>()
         for (group in groups) {
             val previous = existing.filter { old -> group.any { duplicate(old, it) } }
             val sources = (group.mapNotNull { it.sourceId } + previous.mapNotNull { it.sourceId } + previous.flatMap { existingSourceIds[it.id].orEmpty() }).toSet()
@@ -61,15 +63,17 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                 val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
                     isOfficialVascoSource = sources.any { it in officialVascoSources }, sourceCount = maxOf(sources.size, old.sourceCount))
                 if (resolved != old.reliability) updates[old.id] = resolved
+                if (old.imageUrl == null) group.firstNotNullOfOrNull { it.imageUrl }?.let { imageUpdates[old.id] = it }
                 coverage[old.id] = sources
             } else {
                 val best = group.minWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
-                inserts.add(best.copy(reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary,
-                    isOfficialVascoSource = sources.any { it in officialVascoSources }), sourceCount = sources.size.coerceAtLeast(1)))
+                inserts.add(best.copy(imageUrl = best.imageUrl ?: group.firstNotNullOfOrNull { it.imageUrl },
+                    reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary,
+                        isOfficialVascoSource = sources.any { it in officialVascoSources }), sourceCount = sources.size.coerceAtLeast(1)))
                 coverage[best.id] = sources
             }
         }
-        return PreparedNews(inserts, updates, coverage)
+        return PreparedNews(inserts, updates, coverage, imageUpdates)
     }
     private fun duplicate(a: NewsArticle, b: NewsArticle): Boolean {
         val sameUrl = a.normalizedUrl.isNotBlank() && a.normalizedUrl == b.normalizedUrl

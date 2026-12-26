@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import br.com.crvg.newsapp.BuildConfig
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.ThemePreset
@@ -35,7 +34,7 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ajustes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                PortugalBrazilDivider()
+                HorizontalDivider(color = LocalClubPalette.current.border, thickness = 1.dp)
             }
         }
         item { SectionTitle("Aparência") }
@@ -121,10 +120,14 @@ private fun ThemePresetCard(preset: ThemePreset, selected: Boolean, modifier: Mo
         border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border)
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(background).then(Modifier.border(1.dp, ink.copy(alpha = 0.42f), CircleShape)), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxWidth().height(8.dp).rotate(-38f).background(sash))
+            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(CircleShape).background(background).border(1.dp, ink.copy(alpha = 0.42f), CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(10.dp).rotate(-38f).background(sash))
+                }
+                if (selected) Text("✓", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(ClubColorPalettes.ptbrRed).padding(horizontal = 5.dp, vertical = 1.dp),
+                    color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
-            Text(preset.label(), color = ink, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2)
+            Text(preset.label(), color = ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
