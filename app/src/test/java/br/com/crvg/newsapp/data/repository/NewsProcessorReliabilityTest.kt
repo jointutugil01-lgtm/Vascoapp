@@ -48,4 +48,14 @@ class NewsProcessorReliabilityTest {
         assertEquals(ReliabilityBadge.OFICIAL, article.reliability)
         org.junit.Assert.assertTrue(article.isVideo)
     }
+
+    @Test fun clubOwnedWebsiteFeedsReceiveOfficialBadge() {
+        val now = 1_800_000_000_000L
+        listOf("ge-vasco", "netvasco").forEach { id ->
+            val source = NewsSource(id, id, "https://$id.test/rss", SourceTier.TIER_1)
+            val feed = FeedFetchResult.Success(source, listOf(RssItem("Vasco vence no Carioca", "", "https://$id.test/story", now - 1_000, null)))
+            val article = NewsProcessor(MutedKeywordsFilter()).prepare(listOf(feed), emptyList(), emptyList(), now).newArticles.single()
+            assertEquals(ReliabilityBadge.OFICIAL, article.reliability)
+        }
+    }
 }

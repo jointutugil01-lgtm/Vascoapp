@@ -20,6 +20,21 @@ class NewsProcessorSourceCoverageTest {
         )
         val prepared = NewsProcessor(MutedKeywordsFilter()).prepare(feeds, emptyList(), emptyList(), now)
         assertEquals(1, prepared.newArticles.size)
-        assertEquals(2, prepared.sourceCoverage[prepared.newArticles.single().id])
+        assertEquals(setOf("ge", "google"), prepared.sourceCoverage[prepared.newArticles.single().id])
+    }
+
+    @Test fun sourceAssociationsRemainCorroboratedAfterAnotherSync() {
+        val now = 1_800_000_000_000L
+        val article = br.com.crvg.newsapp.domain.model.NewsArticle(
+            id = "existing", title = "Vasco negocia reforço para a temporada", normalizedTitle = "vasco negocia reforco para a temporada", summary = "",
+            url = "https://ge.test/story", normalizedUrl = "https://ge.test/story", sourceId = "ge", sourceName = "ge · Vasco",
+            sourceTier = SourceTier.TIER_1, category = br.com.crvg.newsapp.domain.model.NewsCategory.PROFISSIONAL,
+            reliability = br.com.crvg.newsapp.domain.model.ReliabilityBadge.NEUTRO, clickbaitScore = 0, publishedAt = now - 60_000, fetchedAt = now - 60_000
+        )
+        val secondary = NewsSource("netvasco", "NETVASCO", "https://netvasco.test/rss", SourceTier.TIER_1)
+        val feed = FeedFetchResult.Success(secondary, listOf(RssItem(article.title, "", "https://netvasco.test/story", now - 60_000, null)))
+        val prepared = NewsProcessor(MutedKeywordsFilter()).prepare(listOf(feed), listOf(article), emptyList(), now, mapOf(article.id to setOf("ge")))
+        assertEquals(setOf("ge", "netvasco"), prepared.sourceCoverage[article.id])
+        assertEquals(br.com.crvg.newsapp.domain.model.ReliabilityBadge.OFICIAL, prepared.reliabilityUpdates[article.id])
     }
 }

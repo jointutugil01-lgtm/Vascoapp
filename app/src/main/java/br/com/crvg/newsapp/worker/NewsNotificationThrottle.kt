@@ -3,6 +3,8 @@ package br.com.crvg.newsapp.worker
 import br.com.crvg.newsapp.domain.filter.ArticleDeduplicator
 import br.com.crvg.newsapp.domain.filter.NotificationPriorityScorer
 import br.com.crvg.newsapp.domain.model.NewsArticle
+import br.com.crvg.newsapp.domain.model.ReliabilityBadge
+import br.com.crvg.newsapp.domain.util.NewsFeedRanking
 import br.com.crvg.newsapp.domain.filter.QuietHoursPolicy
 import java.time.Instant
 import java.time.LocalDate
@@ -25,7 +27,7 @@ object NewsNotificationThrottle {
         sourceCoverage: Map<String, Int> = emptyMap()
     ): NotificationDecision {
         if (dailyCount >= DAILY_CAP || lastNotifiedAt > 0 && now - lastNotifiedAt < COOLDOWN_MS) return NotificationDecision(null, 0)
-        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS }
+        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS && it.reliability != ReliabilityBadge.RUMOR }
         val activeTopics = recentTopics.filter { now - it.notifiedAt >= 0 && now - it.notifiedAt < CLUSTER_WINDOW_MS }.map { it.normalizedTitle }
         val scored = recent.map { article ->
             val distinctSources = recent.filter { other ->
@@ -38,8 +40,9 @@ object NewsNotificationThrottle {
             .filterNot { (article, _) -> activeTopics.any { previous ->
                 ArticleDeduplicator.titleSimilarity(article.normalizedTitle, previous) >= 0.72
             } }
+        val rankIndex = NewsFeedRanking.sort(recent, now).mapIndexed { index, article -> article.id to index }.toMap()
         val best = scored.maxWithOrNull(compareBy<Pair<NewsArticle, Int>> { it.second }
-            .thenBy { it.first.sourceTier.ordinal }.thenByDescending { it.first.publishedAt })
+            .thenBy { -(rankIndex[it.first.id] ?: Int.MAX_VALUE) })
         return NotificationDecision(best?.first, best?.second ?: 0)
     }
     fun dayKey(now: Long): String = LocalDate.ofInstant(Instant.ofEpochMilli(now), ZONE).toString()

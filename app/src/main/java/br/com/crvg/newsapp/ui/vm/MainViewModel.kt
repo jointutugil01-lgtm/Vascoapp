@@ -67,7 +67,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         container.news.feed(), matches, container.sources.all(), container.settings.observe(), hero
     ) { articles, games, sources, settings, heroMatch ->
         MainUiState(
-            articles = NewsFeedRanking.sort(articles),
+            articles = NewsFeedRanking.sort(articles, games.first),
             upcoming = games.second,
             heroMatch = heroMatch,
             results = games.third,

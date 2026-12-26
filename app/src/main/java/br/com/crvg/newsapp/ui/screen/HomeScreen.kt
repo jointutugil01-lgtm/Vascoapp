@@ -82,10 +82,24 @@ fun HomeScreen(
                         }
                     }
                 }
+                if (state.articles.isNotEmpty() && state.settings.lastSyncStatus in setOf(SyncStatus.FAILED, SyncStatus.PARTIAL) && !syncing) {
+                    item(key = "sync_status") {
+                        Row(
+                            Modifier.fillMaxWidth().background(palette.surface).padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                if (state.settings.lastSyncStatus == SyncStatus.PARTIAL) "Algumas fontes não atualizaram." else "Sem conexão com as fontes.",
+                                Modifier.weight(1f), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall
+                            )
+                            TextButton(onClick = viewModel::syncNow) { Text("Tentar de novo") }
+                        }
+                    }
+                }
                 items(state.articles, key = { it.id }) { article ->
                     val transferStage = TransferTracker.classify(article.title + " " + article.summary)
-                    if (transferStage != null) TransferQuote(article.title, transferStage.name.replace("AVANCADO", "AVANÇADO")) { onOpen(article.id) }
-                    else NewsCard(
+                    NewsCard(
                         article = article,
                         onClick = { onOpen(article.id) },
                         onShareError = { viewModel.showMessage("Não há aplicativo disponível para compartilhar.") },
@@ -100,7 +114,8 @@ fun HomeScreen(
                                     if (result == SnackbarResult.ActionPerformed) viewModel.restoreNews(article.id)
                                 }
                             }
-                        }
+                        },
+                        transferStatus = transferStage?.name?.replace("AVANCADO", "AVANÇADO")
                     )
                 }
             }
@@ -164,31 +179,6 @@ fun HomeScreen(
             ) {
                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Voltar ao topo")
             }
-        }
-    }
-}
-
-@Composable
-private fun TransferQuote(title: String, status: String, onClick: () -> Unit) {
-    val palette = LocalClubPalette.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text("MERCADO · $status", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-        Text(title, Modifier.fillMaxWidth().padding(top = 5.dp).background(palette.surface, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(12.dp), color = palette.textPrimary, style = MaterialTheme.typography.bodyMedium)
-        HorizontalDivider(color = palette.border.copy(alpha = 0.75f), thickness = 0.5.dp)
-    }
-}
-
-@Composable
-private fun TransferTrackerTimeline(topics: List<TransferTracker.Topic>) {
-    val palette = LocalClubPalette.current
-    Column(Modifier.fillMaxWidth()) {
-        Text("Mercado", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 3.dp), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-        topics.forEach { topic ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(topic.player, Modifier.weight(1f), color = palette.textPrimary, maxLines = 1, fontWeight = FontWeight.Medium)
-                Text(topic.stage.name, color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-            }
-            HorizontalDivider(color = palette.border.copy(alpha = 0.75f), thickness = 0.5.dp)
         }
     }
 }

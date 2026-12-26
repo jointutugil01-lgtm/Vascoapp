@@ -16,7 +16,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
 
-@Database(entities = [NewsArticleEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 8, exportSchema = false)
+@Database(entities = [NewsArticleEntity::class, ArticleSourceEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 9, exportSchema = false)
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun newsArticleDao(): NewsArticleDao
@@ -129,10 +129,28 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE news_articles ADD COLUMN sourceCount INTEGER NOT NULL DEFAULT 1")
             }
         }
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS article_sources (
+                        articleId TEXT NOT NULL,
+                        sourceId TEXT NOT NULL,
+                        observedAt INTEGER NOT NULL,
+                        PRIMARY KEY(articleId, sourceId),
+                        FOREIGN KEY(articleId) REFERENCES news_articles(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_article_sources_sourceId ON article_sources(sourceId)")
+                db.execSQL("""
+                    INSERT OR IGNORE INTO article_sources(articleId, sourceId, observedAt)
+                    SELECT id, sourceId, fetchedAt FROM news_articles WHERE sourceId IS NOT NULL AND trim(sourceId) <> ''
+                """.trimIndent())
+            }
+        }
         @Volatile private var instance: ClubNewsDatabase? = null
         fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .addCallback(SeedCallback()).build().also { instance = it }
         }
     }

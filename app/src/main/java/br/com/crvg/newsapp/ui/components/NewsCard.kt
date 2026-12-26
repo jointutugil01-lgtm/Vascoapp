@@ -28,7 +28,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
 @Composable
-fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit, onHide: () -> Unit) {
+fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit, onHide: () -> Unit, transferStatus: String? = null) {
     val palette = LocalClubPalette.current
     val context = LocalContext.current
     val imageUrl = ImageUrlFilter.filter(article.imageUrl)
@@ -56,6 +56,9 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
                 Text(UiFormatters.postDateTime(article.publishedAt), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
             Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 7.dp)) {
+                if (transferStatus != null) {
+                    Text("MERCADO · $transferStatus", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
                 Text(
                     postText,
                     color = palette.textPrimary,
