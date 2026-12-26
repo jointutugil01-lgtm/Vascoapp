@@ -34,7 +34,7 @@ object NewsNotificationThrottle {
                 other.id != article.id && other.sourceId != null && other.sourceId != article.sourceId &&
                     ArticleDeduplicator.titleSimilarity(article.normalizedTitle, other.normalizedTitle) >= 0.72
             }.mapNotNull { it.sourceId }.toSet() + listOfNotNull(article.sourceId)
-            val coverage = maxOf(sourceCoverage[article.id] ?: 1, distinctSources.size)
+            val coverage = maxOf(sourceCoverage[article.id] ?: 1, article.sourceCount, distinctSources.size)
             article to NotificationPriorityScorer.score(article, coverage)
         }.filter { (_, score) -> score >= SCORE_THRESHOLD }
             .filterNot { (article, _) -> activeTopics.any { previous ->
