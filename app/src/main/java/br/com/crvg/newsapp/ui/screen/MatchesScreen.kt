@@ -59,7 +59,7 @@ fun MatchesScreen(state: MainUiState) {
             val table = (remoteTables ?: DefaultStandings.tables)[selectedCompetition]
             if (table == null || table.rows.isEmpty()) item { Text("Tabela ainda não disponível para esta competição.", color = p.textSecondary) }
             else {
-                item { Text("${table.competition} · ${table.season}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                item { Text("Histórica · ${table.competition} ${table.season}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                 item { StandingsHeader() }
                 items(table.rows) { row ->
                     Surface(color = if (row.club == "Vasco") p.accentSoft else p.surface, shape = CircleShape) {

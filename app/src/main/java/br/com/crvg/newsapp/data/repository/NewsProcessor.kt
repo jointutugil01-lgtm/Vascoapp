@@ -9,12 +9,19 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 data class PreparedNews(
     val newArticles: List<NewsArticle>,
     val reliabilityUpdates: Map<String, ReliabilityBadge>,
-    val sourceCoverage: Map<String, Int> = emptyMap()
+    val sourceCoverage: Map<String, Set<String>> = emptyMap()
 )
 class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
     private val strictClubSources = setOf("espn-futebol", "youtube-futebol-maximo", "youtube-cazetv")
     private val directVascoSources = setOf("ge-vasco", "netvasco", "youtube-vascotv", "youtube-pedrosa", "youtube-garone", "youtube-avascainos")
-    fun prepare(feeds: List<FeedFetchResult.Success>, existing: List<NewsArticle>, mutedKeywords: List<String>, now: Long): PreparedNews {
+    private val officialVascoSources = setOf("ge-vasco", "netvasco", "youtube-vascotv")
+    fun prepare(
+        feeds: List<FeedFetchResult.Success>,
+        existing: List<NewsArticle>,
+        mutedKeywords: List<String>,
+        now: Long,
+        existingSourceIds: Map<String, Set<String>> = emptyMap()
+    ): PreparedNews {
         val cutoff = now - RssFetcher.MAX_FEED_AGE_MS
         val candidates = feeds.flatMap { feed ->
             feed.items.asSequence().filter { it.publishedAt in cutoff..now }.mapNotNull { item ->
@@ -30,7 +37,7 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                     sourceName = headline?.outlet ?: feed.source.name, sourceTier = feed.source.tier,
                     category = CategoryClassifier.classify(title, item.summary),
                     reliability = ReliabilityResolver.resolve(feed.source.tier, score, setOf(feed.source.id), title, item.summary,
-                        isOfficialVascoSource = feed.source.id == "youtube-vascotv"),
+                        isOfficialVascoSource = feed.source.id in officialVascoSources),
                     clickbaitScore = score, publishedAt = item.publishedAt, fetchedAt = now, isVideo = item.isVideo)
             }.toList()
         }.sortedWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
@@ -44,22 +51,22 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
         }
         val inserts = mutableListOf<NewsArticle>()
         val updates = mutableMapOf<String, ReliabilityBadge>()
-        val coverage = mutableMapOf<String, Int>()
+        val coverage = mutableMapOf<String, Set<String>>()
         for (group in groups) {
             val previous = existing.filter { old -> group.any { duplicate(old, it) } }
-            val sources = (group.mapNotNull { it.sourceId } + previous.mapNotNull { it.sourceId }).toSet()
+            val sources = (group.mapNotNull { it.sourceId } + previous.mapNotNull { it.sourceId } + previous.flatMap { existingSourceIds[it.id].orEmpty() }).toSet()
             if (previous.isNotEmpty()) previous.forEach { old ->
                 val bestTier = (group.map { it.sourceTier } + old.sourceTier).minBy { it.ordinal }
                 val body = listOf(old.summary, old.fullContent.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
                 val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
-                    isOfficialVascoSource = "youtube-vascotv" in sources, sourceCount = maxOf(sources.size, old.sourceCount))
+                    isOfficialVascoSource = sources.any { it in officialVascoSources }, sourceCount = maxOf(sources.size, old.sourceCount))
                 if (resolved != old.reliability) updates[old.id] = resolved
-                coverage[old.id] = sources.size.coerceAtLeast(old.sourceCount)
+                coverage[old.id] = sources
             } else {
                 val best = group.minWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
                 inserts.add(best.copy(reliability = ReliabilityResolver.resolve(best.sourceTier, best.clickbaitScore, sources, best.title, best.summary,
-                    isOfficialVascoSource = "youtube-vascotv" in sources), sourceCount = sources.size.coerceAtLeast(1)))
-                coverage[best.id] = sources.size.coerceAtLeast(1)
+                    isOfficialVascoSource = sources.any { it in officialVascoSources }), sourceCount = sources.size.coerceAtLeast(1)))
+                coverage[best.id] = sources
             }
         }
         return PreparedNews(inserts, updates, coverage)

@@ -9,7 +9,7 @@ class NewsNotificationThrottleTest {
     private fun article(id: String, title: String, published: Long, source: String = id) = NewsArticle(
         id = id, title = title, normalizedTitle = TextNormalizer.normalize(title), summary = "", url = "https://$id.test",
         normalizedUrl = "https://$id.test", sourceId = source, sourceName = source, sourceTier = SourceTier.TIER_1,
-        category = NewsCategory.PROFISSIONAL, reliability = ReliabilityBadge.RUMOR, clickbaitScore = 0,
+        category = NewsCategory.PROFISSIONAL, reliability = ReliabilityBadge.NEUTRO, clickbaitScore = 0,
         publishedAt = published, fetchedAt = published
     )
     @Test fun burstOfFifteenProducesOneSelectedArticle() {
@@ -32,5 +32,20 @@ class NewsNotificationThrottleTest {
         val batch = listOf(article("a", "Vasco oficial reforço", now - 1_000))
         val history = listOf(NotifiedTopic("vasco oficial reforco", now - 60_000))
         assertNull(NewsNotificationThrottle.select(batch, now, 0, 0, null, 0, history).article)
+    }
+
+    @Test fun corroboratedRelevantStoryBeatsStaleTierOneAndRumorIsNeverNotified() {
+        val now = 50_000_000L
+        val staleTierOne = article("old", "Vasco confirma reforço", now - 2 * 60 * 60 * 1000, "ge").copy(sourceTier = SourceTier.TIER_1)
+        val corroborated = article("new", "Vasco anuncia reforço", now - 20_000, "netvasco").copy(sourceTier = SourceTier.TIER_2, sourceCount = 2)
+        val rumor = article("rumor", "Vasco negocia reforço", now - 10_000, "youtube-pedrosa").copy(sourceTier = SourceTier.TIER_2, reliability = ReliabilityBadge.RUMOR)
+        val selected = NewsNotificationThrottle.select(listOf(staleTierOne, rumor, corroborated), now, 0, 0, null, 0).article
+        assertEquals("new", selected?.id)
+    }
+
+    @Test fun isolatedRumorCannotTriggerNotification() {
+        val now = 20_000_000L
+        val rumor = article("rumor", "Vasco negocia reforço", now - 10_000).copy(reliability = ReliabilityBadge.RUMOR)
+        assertNull(NewsNotificationThrottle.select(listOf(rumor), now, 0, 0, null, 0).article)
     }
 }

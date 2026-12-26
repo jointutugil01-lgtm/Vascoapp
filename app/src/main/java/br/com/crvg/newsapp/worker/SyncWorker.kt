@@ -51,11 +51,18 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val successes = results.filterIsInstance<FeedFetchResult.Success>()
         val failures = results.filterIsInstance<FeedFetchResult.Failure>()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
-        val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt) }
+        val existingSourceIds = container.news.sourceIds(existing.map { it.id })
+        val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt, existingSourceIds) }
         prepared.reliabilityUpdates.forEach { (id, badge) -> container.news.updateReliability(id, badge) }
-        prepared.sourceCoverage.forEach { (id, count) -> container.news.updateSourceCount(id, count) }
+        val newArticleIds = prepared.newArticles.map { it.id }.toSet()
+        prepared.sourceCoverage.filterKeys { it !in newArticleIds }.forEach { (id, sourceIds) -> container.news.addSourceAssociations(id, sourceIds, fetchedAt) }
         val inserted = mutableListOf<br.com.crvg.newsapp.domain.model.NewsArticle>()
-        prepared.newArticles.forEach { if (container.news.insertNew(it)) inserted.add(it) }
+        prepared.newArticles.forEach { article ->
+            if (container.news.insertNew(article)) {
+                inserted.add(article)
+                container.news.addSourceAssociations(article.id, prepared.sourceCoverage[article.id].orEmpty(), fetchedAt)
+            }
+        }
         val status = when { sources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }
         val error = when { sources.isEmpty() -> "Nenhuma fonte RSS ativa."; failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500); else -> null }
         container.settings.recordSync(fetchedAt, status, error)
@@ -73,7 +80,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }.filter { now - it.notifiedAt in 0..NewsNotificationThrottle.CLUSTER_WINDOW_MS }.toList()
         val decision = NewsNotificationThrottle.select(eligible, now, currentSettings.lastNewsNotifiedAt,
             if (currentSettings.newsNotificationDayKey == dayKey) currentSettings.newsNotificationDayCount else 0,
-            currentSettings.lastNewsNotifiedTitle, currentSettings.lastNewsClusterNotifiedAt, history, prepared.sourceCoverage)
+            currentSettings.lastNewsNotifiedTitle, currentSettings.lastNewsClusterNotifiedAt, history,
+            prepared.sourceCoverage.mapValues { (_, sources) -> sources.size.coerceAtLeast(1) })
         decision.article?.let { article ->
             if (container.notifications.notifyNews(article, currentSettings, now)) {
                 container.settings.recordNewsNotification(now, article.normalizedTitle, dayKey)

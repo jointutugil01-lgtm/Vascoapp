@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import br.com.crvg.newsapp.data.local.entity.NewsArticleEntity
+import br.com.crvg.newsapp.data.local.entity.ArticleSourceEntity
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,18 @@ interface NewsArticleDao {
 
     @Query("UPDATE news_articles SET sourceCount = max(sourceCount, :count) WHERE id = :id")
     suspend fun updateSourceCount(id: String, count: Int): Int
+
+    @Query("SELECT * FROM article_sources WHERE articleId IN (:articleIds)")
+    suspend fun getSourceAssociations(articleIds: List<String>): List<ArticleSourceEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSourceAssociations(rows: List<ArticleSourceEntity>)
+
+    @Transaction
+    suspend fun addSourceAssociations(articleId: String, sourceIds: Set<String>, observedAt: Long) {
+        if (sourceIds.isNotEmpty()) insertSourceAssociations(sourceIds.map { ArticleSourceEntity(articleId, it, observedAt) })
+        updateSourceCount(articleId, sourceIds.size.coerceAtLeast(1))
+    }
 
     @Query("UPDATE news_articles SET reliability = :badge WHERE id = :id")
     suspend fun updateReliability(id: String, badge: ReliabilityBadge): Int

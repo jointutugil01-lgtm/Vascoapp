@@ -41,6 +41,12 @@ class NewsRepository(database: ClubNewsDatabase, private val cache: FeedMemoryCa
         return inserted
     }
     suspend fun updateSourceCount(id: String, count: Int) { dao.updateSourceCount(id, count.coerceAtLeast(1)); cache.invalidate() }
+    suspend fun sourceIds(articleIds: List<String>): Map<String, Set<String>> =
+        if (articleIds.isEmpty()) emptyMap() else dao.getSourceAssociations(articleIds).groupBy { it.articleId }.mapValues { (_, rows) -> rows.map { it.sourceId }.toSet() }
+    suspend fun addSourceAssociations(id: String, sourceIds: Set<String>, observedAt: Long) {
+        dao.addSourceAssociations(id, sourceIds, observedAt)
+        cache.invalidate()
+    }
     suspend fun updateReliability(id: String, badge: ReliabilityBadge) { dao.updateReliability(id, badge); cache.invalidate() }
     suspend fun fetchAndCacheArticleContent(id: String): String? {
         val article = dao.getById(id) ?: return null

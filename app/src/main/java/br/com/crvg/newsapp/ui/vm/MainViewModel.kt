@@ -10,6 +10,7 @@ import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.NewsSource
 import br.com.crvg.newsapp.domain.model.ThemePreset
+import br.com.crvg.newsapp.domain.util.NewsFeedRanking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +67,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         container.news.feed(), matches, container.sources.all(), container.settings.observe(), hero
     ) { articles, games, sources, settings, heroMatch ->
         MainUiState(
-            articles = articles,
+            articles = NewsFeedRanking.sort(articles, games.first),
             upcoming = games.second,
             heroMatch = heroMatch,
             results = games.third,
