@@ -19,7 +19,7 @@ object NewsFeedRanking {
                 .thenByDescending { it.publishedAt }
                 .thenBy { it.id }
         )
-        return interleaveVideos(ranked)
+        return ranked.groupBy { freshnessBucket(it.publishedAt, now) }.values.flatMap(::interleaveVideos)
     }
 
     private fun freshnessBucket(publishedAt: Long, now: Long): Int {

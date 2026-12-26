@@ -2,7 +2,6 @@ package br.com.crvg.newsapp.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -137,6 +136,13 @@ fun HomeScreen(
                         colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(palette.textPrimary)
                     )
                 }
+                Column(Modifier.widthIn(max = 92.dp)) {
+                    Text(stringResource(R.string.app_name), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(
+                        if (state.settings.lastSyncEpochMs > 0L) "Atualizado ${UiFormatters.relative(state.settings.lastSyncEpochMs, clockNow)}" else "Aguardando notícias",
+                        color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
                 Surface(
                     onClick = onOpenGames,
                     shape = RoundedCornerShape(17.dp),
@@ -149,12 +155,15 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(match?.let { "VAS x ${opponentCode(it)}" } ?: stringResource(R.string.app_name), Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(match?.let { "VAS x ${opponentCode(it)}" } ?: "Próximo jogo", Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (match != null) {
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    if (isMatchLive(match, clockNow)) Box(Modifier.size(6.dp).background(palette.textSecondary, CircleShape))
-                                    Text(if (isMatchLive(match, clockNow)) "AO VIVO" else CountdownFormatter.format(match.kickoffEpochMs, clockNow).orEmpty(), color = palette.textSecondary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    if (isMatchLive(match, clockNow)) Box(Modifier.size(6.dp).background(palette.accent, CircleShape))
+                                    Text(
+                                        if (isMatchLive(match, clockNow)) "AO VIVO" else CountdownFormatter.format(match.kickoffEpochMs, clockNow) ?: "AGENDA LOCAL",
+                                        color = palette.textSecondary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1
+                                    )
                                 }
                                 Text(UiFormatters.dateTime(match.kickoffEpochMs), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
@@ -186,7 +195,7 @@ fun HomeScreen(
 private fun opponentCode(match: MatchEvent): String = match.opponent.take(3).uppercase()
 
 private fun isMatchLive(match: MatchEvent, now: Long): Boolean =
-    now >= match.kickoffEpochMs && now <= match.estimatedEndEpochMs
+    match.scoreSummary != null && now >= match.kickoffEpochMs && now <= match.estimatedEndEpochMs
 
 private fun syncLabel(status: SyncStatus): String = when (status) {
     SyncStatus.SUCCESS -> "Sincronizado"

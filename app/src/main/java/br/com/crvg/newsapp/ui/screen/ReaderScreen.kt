@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
@@ -26,7 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.crvg.newsapp.domain.filter.ImageUrlFilter
+import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
+import br.com.crvg.newsapp.ui.components.ArticleMedia
 import br.com.crvg.newsapp.ui.components.ReliabilityLabel
 import br.com.crvg.newsapp.ui.components.ShareActions
 import br.com.crvg.newsapp.ui.components.SourceIdentity
@@ -34,7 +34,6 @@ import br.com.crvg.newsapp.ui.components.UiFormatters
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 
 @Composable
 fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
@@ -47,7 +46,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     var expanded by remember(id) { mutableStateOf(false) }
     BackHandler(enabled = lightbox) { lightbox = false }
     LaunchedEffect(id, article?.imageUrl) {
-        if (article != null && article?.isVideo != true && ImageUrlFilter.filter(article?.imageUrl) == null && state.loadingArticleId == null) viewModel.loadFullArticle(id)
+        if (article != null && article?.isVideo != true && ArticleMediaUrl.resolve(article!!) == null && state.loadingArticleId == null) viewModel.loadFullArticle(id)
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -60,7 +59,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
         val current = article
         if (current == null) Text("Matéria indisponível.", Modifier.padding(20.dp), color = palette.textSecondary)
         else {
-            val imageUrl = ImageUrlFilter.filter(current.imageUrl)
+            val imageUrl = ArticleMediaUrl.resolve(current)
             val openVideo = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.url))) }.onFailure { viewModel.showMessage("Não foi possível abrir o vídeo.") }; Unit }
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 SourceIdentity(current.sourceId, current.sourceName, Modifier.fillMaxWidth(), showHandle = true)
@@ -74,12 +73,11 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
                 var bodyOverflow by remember(current.id) { mutableStateOf(false) }
                 Text(body, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary, maxLines = if (expanded) Int.MAX_VALUE else 7, onTextLayout = { bodyOverflow = it.hasVisualOverflow })
                 if (bodyOverflow || expanded) TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text(if (expanded) "Ler menos" else "Ler mais...") }
-                if (imageUrl != null) Box(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-                    AsyncImage(ImageRequest.Builder(context).data(imageUrl).crossfade(true).build(), if (current.isVideo) "Miniatura do vídeo" else "Imagem da matéria",
-                        Modifier.fillMaxWidth().heightIn(max = 480.dp).clickable { if (current.isVideo) openVideo() else lightbox = true }, contentScale = ContentScale.Fit)
-                    if (current.isVideo) Text("▶", Modifier.align(Alignment.Center).clickable(onClick = openVideo), color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                }
+                if (imageUrl != null || current.isVideo) ArticleMedia(
+                    current,
+                    Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                    contentScale = ContentScale.Fit
+                ) { if (current.isVideo) openVideo() else lightbox = true }
                 if (current.isVideo) Button(onClick = openVideo, modifier = Modifier.fillMaxWidth()) { Text("Assistir no YouTube") }
                 TextButton(onClick = { if (!ShareActions.openOriginal(context, current.url)) viewModel.showMessage("Navegador indisponível.") }, modifier = Modifier.fillMaxWidth()) { Text("Ler matéria original") }
                 Spacer(Modifier.height(16.dp))

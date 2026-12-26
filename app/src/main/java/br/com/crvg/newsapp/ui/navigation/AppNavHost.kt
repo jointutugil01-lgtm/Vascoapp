@@ -7,7 +7,7 @@ import androidx.compose.animation.core.tween
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -26,6 +26,7 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,11 +51,12 @@ private fun ClubBottomBar(selectedPage: Int, hazeState: HazeState, onNavigate: (
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().clip(shape).hazeChild(state = hazeState, style = HazeStyle(
             backgroundColor = p.surface, tints = listOf(HazeTint(p.glass)), blurRadius = 18.dp, noiseFactor = 0f
-        )).border(1.dp, p.border, shape).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        )).border(1.dp, p.border, shape).padding(6.dp).widthIn(max = 720.dp).align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, tab ->
                 val selected = selectedPage == index
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable { onNavigate(index) }.padding(vertical = 5.dp),
+                    Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(22.dp))
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onNavigate(index) }).padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
