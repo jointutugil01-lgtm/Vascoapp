@@ -15,15 +15,16 @@ object DefaultStandings {
 
 object RemoteStandings {
     const val RAW_URL = "https://raw.githubusercontent.com/jointutugil01-lgtm/Vascoapp/main/standings.json"
-    fun load(): Map<String, CompetitionTable>? = try {
-        val connection = java.net.URL(RAW_URL).openConnection() as java.net.HttpURLConnection
-        connection.connectTimeout = 2500
-        connection.readTimeout = 2500
-        connection.requestMethod = "GET"
-        connection.inputStream.bufferedReader().use { reader ->
-            val root = org.json.JSONObject(reader.readText())
+    suspend fun load(): Map<String, CompetitionTable>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        var connection: java.net.HttpURLConnection? = null
+        try {
+            connection = java.net.URL(RAW_URL).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 2500
+            connection.readTimeout = 2500
+            connection.requestMethod = "GET"
+            val root = connection.inputStream.bufferedReader().use { org.json.JSONObject(it.readText()) }
             val competitions = root.getJSONArray("competitions")
-            buildMap {
+            val result = buildMap {
                 for (i in 0 until competitions.length()) {
                     val item = competitions.getJSONObject(i)
                     val rowsJson = item.getJSONArray("rows")
@@ -36,6 +37,9 @@ object RemoteStandings {
                     put(item.getString("competition"), CompetitionTable(item.getString("competition"), item.getString("season"), rows))
                 }
             }
-        }
-    } catch (_: Exception) { null }
+            result.takeIf { it.isNotEmpty() }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { null }
+        finally { connection?.disconnect() }
+    }
 }

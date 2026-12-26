@@ -40,6 +40,7 @@ data class MainUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(private val container: AppContainer) : ViewModel() {
+    private val openingArticle = MutableStateFlow(false)
     private val loadingArticle = MutableStateFlow<String?>(null)
     private val messages = MutableStateFlow<String?>(null)
     private val ticks = flow {
@@ -80,8 +81,16 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun article(id: String): Flow<NewsArticle?> = container.news.article(id)
 
-    fun openArticle(id: String, onReady: () -> Unit) = action(onReady) {
-        checkNotNull(container.news.markAsRead(id))
+    fun openArticle(id: String, onReady: () -> Unit) {
+        if (!openingArticle.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                if (container.news.markAsRead(id) != null) onReady()
+                else messages.value = "Matéria indisponível. Atualize o feed e tente novamente."
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { messages.value = "Não foi possível abrir a matéria." }
+            finally { openingArticle.value = false }
+        }
     }
 
     fun loadFullArticle(id: String) {

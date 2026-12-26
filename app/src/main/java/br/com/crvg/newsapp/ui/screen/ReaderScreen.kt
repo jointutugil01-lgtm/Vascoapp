@@ -3,6 +3,7 @@ package br.com.crvg.newsapp.ui.screen
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -18,10 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -43,11 +42,10 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val palette = LocalClubPalette.current
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     val scroll = rememberScrollState()
     var lightbox by remember { mutableStateOf(false) }
     var expanded by remember(id) { mutableStateOf(false) }
-    DisposableEffect(id) { onDispose { lightbox = false } }
+    BackHandler(enabled = lightbox) { lightbox = false }
     LaunchedEffect(id, article?.imageUrl) {
         if (article != null && article?.isVideo != true && ImageUrlFilter.filter(article?.imageUrl) == null && state.loadingArticleId == null) viewModel.loadFullArticle(id)
     }
@@ -55,7 +53,7 @@ fun ReaderScreen(id: String, viewModel: MainViewModel, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Voltar") }
             Text("Leitura", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            article?.let { current -> IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); if (!ShareActions.share(context, current)) viewModel.showMessage("Compartilhamento indisponível.") }) { Icon(Icons.Default.Share, "Compartilhar") } }
+            article?.let { current -> IconButton(onClick = { if (!ShareActions.share(context, current)) viewModel.showMessage("Compartilhamento indisponível.") }) { Icon(Icons.Default.Share, "Compartilhar") } }
         }
         val progress = if (scroll.maxValue > 0 && scroll.maxValue != Int.MAX_VALUE) (scroll.value.toFloat() / scroll.maxValue).coerceIn(0f, 1f) else 0f
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp), color = palette.accent, trackColor = palette.surfaceElevated)

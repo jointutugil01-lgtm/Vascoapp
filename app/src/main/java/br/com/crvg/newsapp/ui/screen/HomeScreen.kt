@@ -76,7 +76,10 @@ fun HomeScreen(
                 if (state.articles.isEmpty()) {
                     if (syncing) item { FeedLoadingSkeletons() }
                     else item {
-                        Text("Nenhuma notícia disponível. Puxe para atualizar.", color = palette.textSecondary, modifier = Modifier.padding(20.dp))
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (state.settings.lastSyncStatus == SyncStatus.FAILED) "Não foi possível carregar as notícias." else "Nenhuma notícia disponível.", color = palette.textSecondary)
+                            Button(onClick = viewModel::syncNow) { Text("Tentar novamente") }
+                        }
                     }
                 }
                 items(state.articles, key = { it.id }) { article ->
