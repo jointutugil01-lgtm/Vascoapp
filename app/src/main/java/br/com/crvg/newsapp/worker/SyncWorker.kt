@@ -41,15 +41,26 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val started = System.currentTimeMillis()
         container.settings.setSyncMode(container.scheduler.modeForNow(started))
         val settings = container.settings.get()
-        val sources = container.sources.enabled()
+        val allSources = container.sources.enabled()
+        val force = inputData.getBoolean(KEY_FORCE, false)
+        val sources = if (force) allSources else allSources.filter { it.nextRetryEpochMs <= started }
+        if (sources.isEmpty()) {
+            val message = if (allSources.isEmpty()) "Nenhuma fonte RSS ativa." else "Fontes em pausa temporária após falhas; nova tentativa agendada."
+            container.settings.recordSync(started, if (allSources.isEmpty()) SyncStatus.FAILED else SyncStatus.PARTIAL, message)
+            return
+        }
         val networkLimit = Semaphore(4)
         val results = coroutineScope {
             sources.map { source -> async(Dispatchers.IO) { networkLimit.withPermit { container.rssFetcher.fetch(source) } } }.awaitAll()
         }
         val fetchedAt = System.currentTimeMillis()
-        results.forEach { container.sources.recordFetch(it.source.id, fetchedAt, it is FeedFetchResult.Success) }
+        results.forEach { result ->
+            val failure = result as? FeedFetchResult.Failure
+            container.sources.recordFetch(result.source.id, fetchedAt, result is FeedFetchResult.Success, failure?.reason)
+        }
         val successes = results.filterIsInstance<FeedFetchResult.Success>()
         val failures = results.filterIsInstance<FeedFetchResult.Failure>()
+        val sourceHealth = container.sources.enabled()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
         val existingSourceIds = container.news.sourceIds(existing.map { it.id })
         val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt, existingSourceIds) }
@@ -64,8 +75,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 container.news.addSourceAssociations(article.id, prepared.sourceCoverage[article.id].orEmpty(), fetchedAt)
             }
         }
-        val status = when { sources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }
-        val error = when { sources.isEmpty() -> "Nenhuma fonte RSS ativa."; failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500); else -> null }
+        val paused = sourceHealth.filter { it.lastFetchOk == false }
+        val status = when { allSources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() || paused.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }
+        val error = when {
+            allSources.isEmpty() -> "Nenhuma fonte RSS ativa."
+            failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500)
+            paused.isNotEmpty() -> "${paused.size} fonte(s) em pausa temporária após falhas."
+            else -> null
+        }
         container.settings.recordSync(fetchedAt, status, error)
 
         val now = System.currentTimeMillis()
@@ -107,6 +124,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         container.database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(14))
     }
     companion object {
+        const val KEY_FORCE = "force_source_retry"
         private val syncMutex = Mutex()
         private const val NOTIFICATION_HISTORY = "news_notification_history"
         private const val HISTORY_KEY = "notified_topics"

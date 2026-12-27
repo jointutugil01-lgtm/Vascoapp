@@ -83,16 +83,19 @@ fun HomeScreen(
                 }
                 if (state.articles.isNotEmpty() && state.settings.lastSyncStatus in setOf(SyncStatus.FAILED, SyncStatus.PARTIAL) && !syncing) {
                     item(key = "sync_status") {
-                        Row(
-                            Modifier.fillMaxWidth().background(palette.surface).padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Column(Modifier.fillMaxWidth().background(palette.surface).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
                                 if (state.settings.lastSyncStatus == SyncStatus.PARTIAL) "Algumas fontes não atualizaram." else "Sem conexão com as fontes.",
-                                Modifier.weight(1f), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall
+                                color = palette.textPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold
                             )
-                            TextButton(onClick = viewModel::syncNow) { Text("Tentar de novo") }
+                            val failedSources = state.sources.filter { it.enabled && it.lastFetchOk == false }
+                            failedSources.take(4).forEach { source ->
+                                Text("• ${source.name}: ${source.lastError ?: "não respondeu"}", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                            }
+                            if (failedSources.size > 4) Text("e mais ${failedSources.size - 4} fontes", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = viewModel::syncNow) { Text("Tentar fontes novamente") }
+                            }
                         }
                     }
                 }
@@ -150,25 +153,28 @@ fun HomeScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, palette.border),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(match?.let { "VAS x ${opponentCode(it)}" } ?: "Próximo jogo", Modifier.weight(1f), color = palette.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            match?.let { "VAS × ${opponentCode(it)}" } ?: "Próximo jogo",
+                            Modifier.fillMaxWidth(), color = palette.textPrimary,
+                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                            maxLines = 1, softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                         if (match != null) {
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     if (isMatchLive(match, clockNow)) Box(Modifier.size(6.dp).background(palette.accent, CircleShape))
                                     Text(
                                         if (isMatchLive(match, clockNow)) "AO VIVO" else CountdownFormatter.format(match.kickoffEpochMs, clockNow) ?: "AGENDA LOCAL",
-                                        color = palette.textSecondary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1
+                                        color = palette.textSecondary, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
-                                Text(UiFormatters.dateTime(match.kickoffEpochMs), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                Text(UiFormatters.postDateTime(match.kickoffEpochMs), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         } else {
-                            IconButton(onClick = viewModel::syncNow, modifier = Modifier.size(28.dp)) {
+                            IconButton(onClick = viewModel::syncNow, modifier = Modifier.align(Alignment.End).size(24.dp)) {
                                 Icon(Icons.Default.Refresh, "Atualizar", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                             }
                         }

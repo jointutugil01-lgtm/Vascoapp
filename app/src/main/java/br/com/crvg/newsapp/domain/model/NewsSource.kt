@@ -7,5 +7,8 @@ data class NewsSource(
     val tier: SourceTier,
     val enabled: Boolean = true,
     val lastFetchEpochMs: Long? = null,
-    val lastFetchOk: Boolean? = null
+    val lastFetchOk: Boolean? = null,
+    val failureCount: Int = 0,
+    val nextRetryEpochMs: Long = 0,
+    val lastError: String? = null
 )

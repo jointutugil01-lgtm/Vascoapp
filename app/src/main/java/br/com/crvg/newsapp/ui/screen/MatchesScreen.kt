@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 @Composable
 fun MatchesScreen(state: MainUiState) {
     val palette = LocalClubPalette.current
+    val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf("Próximos") }
     var selectedCompetition by rememberSaveable { mutableStateOf(DefaultStandings.competitions.first()) }
     var remoteTables by remember { mutableStateOf<Map<String, CompetitionTable>?>(null) }
@@ -84,7 +85,22 @@ fun MatchesScreen(state: MainUiState) {
             if (!standingsLoaded && table == null) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             } else if (table == null || table.rows.isEmpty()) {
-                item { EmptyMatchState("Tabela ainda não disponível para esta competição.") }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("${selectedCompetition} · modelo de tabela", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("A estrutura está pronta. Quando houver dados da temporada, os times e a classificação aparecem aqui.", color = palette.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                        StandingsHeader()
+                        EmptyMatchState("Ainda sem times para exibir")
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                standingsLoaded = false
+                                try { remoteTables = RemoteStandings.load() }
+                                catch (cancel: CancellationException) { throw cancel }
+                                finally { standingsLoaded = true }
+                            }
+                        }, enabled = standingsLoaded) { Text(if (standingsLoaded) "Atualizar tabela" else "Atualizando…") }
+                    }
+                }
             } else {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
