@@ -42,10 +42,7 @@ class SourceRepository(private val database: ClubNewsDatabase) {
 
     suspend fun setTier(id: String, tier: SourceTier) = dao.setTier(id, tier)
 
-    suspend fun recordFetch(id: String, time: Long, ok: Boolean, error: String? = null): Int {
-        val retryAt = if (ok) 0L else time + (5 * 60_000L * (1L shl (dao.getEnabled().firstOrNull { it.id == id }?.failureCount ?: 0).coerceIn(0, 6)))
-        return dao.updateFetchHealth(id, time, ok, retryAt, error?.take(160))
-    }
+    suspend fun recordFetch(id: String, time: Long, ok: Boolean) = dao.updateFetchHealth(id, time, ok)
 
     suspend fun seedDefaults() = database.withTransaction {
         for (source in DefaultSources.all) dao.insertIgnore(source.toEntity())

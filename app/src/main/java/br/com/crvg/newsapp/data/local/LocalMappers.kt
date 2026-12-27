@@ -5,8 +5,8 @@ import br.com.crvg.newsapp.domain.model.*
 
 fun NewsArticleEntity.toDomain() = NewsArticle(id, title, normalizedTitle, summary, fullContent, fullContentFetchedAt, url, normalizedUrl, imageUrl, sourceId, sourceName, sourceTier, category, reliability, clickbaitScore, publishedAt, fetchedAt, isRead, isDismissed, isVideo, sourceCount)
 fun NewsArticle.toEntity() = NewsArticleEntity(id, title, normalizedTitle, summary, fullContent, fullContentFetchedAt, url, normalizedUrl, imageUrl, sourceId, sourceName, sourceTier, category, reliability, clickbaitScore, publishedAt, fetchedAt, isRead, isDismissed, isVideo, sourceCount)
-fun NewsSourceEntity.toDomain() = NewsSource(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk, failureCount, nextRetryEpochMs, lastError)
-fun NewsSource.toEntity() = NewsSourceEntity(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk, failureCount, nextRetryEpochMs, lastError)
+fun NewsSourceEntity.toDomain() = NewsSource(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk)
+fun NewsSource.toEntity() = NewsSourceEntity(id, name, rssUrl, tier, enabled, lastFetchEpochMs, lastFetchOk)
 fun MatchEventEntity.toDomain() = MatchEvent(id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome)
 fun MatchEvent.toEntity() = MatchEventEntity(id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome)
 fun AppSettingsEntity.toDomain() = AppSettings(id, quietHoursEnabled, quietStartMinute, quietEndMinute, syncMode, lastSyncEpochMs, lastSyncStatus, lastSyncError, notifyCategories, mutedKeywords, themePreset, subtleSoundsEnabled, lastNewsNotifiedAt, lastNewsNotifiedTitle, lastNewsClusterNotifiedAt, newsNotificationDayCount, newsNotificationDayKey)

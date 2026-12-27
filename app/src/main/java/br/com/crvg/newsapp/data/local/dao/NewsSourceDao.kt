@@ -23,8 +23,8 @@ interface NewsSourceDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(source: NewsSourceEntity): Long
 
-    @Query("UPDATE news_sources SET lastFetchEpochMs = :time, lastFetchOk = :ok, failureCount = CASE WHEN :ok THEN 0 ELSE failureCount + 1 END, nextRetryEpochMs = CASE WHEN :ok THEN 0 ELSE :nextRetry END, lastError = :error WHERE id = :id")
-    suspend fun updateFetchHealth(id: String, time: Long, ok: Boolean, nextRetry: Long, error: String?): Int
+    @Query("UPDATE news_sources SET lastFetchEpochMs = :time, lastFetchOk = :ok WHERE id = :id")
+    suspend fun updateFetchHealth(id: String, time: Long, ok: Boolean): Int
 
     @Query("UPDATE news_sources SET tier = :tier WHERE id = :id")
     suspend fun setTier(id: String, tier: br.com.crvg.newsapp.domain.model.SourceTier): Int

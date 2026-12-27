@@ -26,6 +26,7 @@ import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalMaterial3Api::class)
