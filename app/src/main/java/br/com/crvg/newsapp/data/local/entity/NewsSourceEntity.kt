@@ -14,5 +14,8 @@ data class NewsSourceEntity(
     val tier: SourceTier,
     @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
     val lastFetchEpochMs: Long? = null,
-    val lastFetchOk: Boolean? = null
+    val lastFetchOk: Boolean? = null,
+    @ColumnInfo(defaultValue = "0") val failureCount: Int = 0,
+    @ColumnInfo(defaultValue = "0") val nextRetryEpochMs: Long = 0,
+    val lastError: String? = null
 )
