@@ -16,9 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,12 +43,8 @@ fun rememberSourceProfile(sourceId: String?, sourceName: String): SourceProfile 
 @Composable
 fun SourceAvatar(profile: SourceProfile, size: Dp = 40.dp) {
     val palette = LocalClubPalette.current
-    val images = LocalRemoteImages.current
     val context = LocalContext.current
-    val url = key(profile.key) {
-        val found by produceState(images?.cachedAvatar(profile), images) { value = images?.avatar(profile) ?: value }
-        found
-    }
+    val url = rememberRemoteImage(profile.key, { cachedAvatar(profile) }, { avatar(profile) })
     Box(
         Modifier.size(size).clip(CircleShape).background(palette.surfaceElevated).border(0.5.dp, palette.border, CircleShape)
             .clickable(enabled = profile.pageUrl != null, onClickLabel = "Abrir a página de ${profile.name}") {

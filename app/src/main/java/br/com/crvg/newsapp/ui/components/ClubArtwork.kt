@@ -9,9 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,11 +68,7 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, siz
             else words.firstOrNull().orEmpty().take(3)
         }.uppercase()
     }
-    val images = LocalRemoteImages.current
-    val remoteUrl = key(normalized) {
-        val found by produceState(images?.cachedCrest(name), images) { value = images?.crest(name) ?: value }
-        found
-    }
+    val remoteUrl = rememberRemoteImage(normalized, { cachedCrest(name) }, { crest(name) })
     val url = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" } ?: remoteUrl
     var loaded by remember(url) { mutableStateOf(false) }
     // Tudo é proporcional ao tamanho pedido, para o escudo nunca invadir o texto ao lado.
