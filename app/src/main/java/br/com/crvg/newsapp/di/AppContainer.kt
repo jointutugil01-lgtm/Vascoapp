@@ -13,6 +13,7 @@ import br.com.crvg.newsapp.data.repository.SourceRepository
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
 import br.com.crvg.newsapp.worker.AdaptiveSyncScheduler
 import br.com.crvg.newsapp.worker.NotificationHelper
+import br.com.crvg.newsapp.worker.MatchAlarmScheduler
 import br.com.crvg.newsapp.worker.MatchAlertDispatcher
 import okhttp3.Cache
 import okhttp3.OkHttpClient
