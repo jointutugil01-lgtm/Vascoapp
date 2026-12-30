@@ -35,6 +35,7 @@ class NewsProcessorSourceCoverageTest {
         val feed = FeedFetchResult.Success(secondary, listOf(RssItem(article.title, "", "https://netvasco.test/story", now - 60_000, null)))
         val prepared = NewsProcessor(MutedKeywordsFilter()).prepare(listOf(feed), listOf(article), emptyList(), now, mapOf(article.id to setOf("ge")))
         assertEquals(setOf("ge", "netvasco"), prepared.sourceCoverage[article.id])
-        assertEquals(br.com.crvg.newsapp.domain.model.ReliabilityBadge.OFICIAL, prepared.reliabilityUpdates[article.id])
+        // Duas fontes de imprensa corroboram a notícia, mas não a tornam oficial do clube.
+        assertEquals(null, prepared.reliabilityUpdates[article.id])
     }
 }
