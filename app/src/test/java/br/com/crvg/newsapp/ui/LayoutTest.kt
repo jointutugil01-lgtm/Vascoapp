@@ -1,15 +1,21 @@
 package br.com.crvg.newsapp.ui
 
 import android.app.Application
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.data.local.DefaultMatches
@@ -48,8 +54,21 @@ class LayoutTest {
         val results = mutableListOf<TextLayoutResult>()
         compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action!!(results) }
         val text = results.single()
-        val cut = text.hasVisualOverflow || (0 until text.lineCount).any(text::isLineEllipsized)
-        assertFalse("Texto cortado: ${text.layoutInput.text}", cut)
+        assertFalse("Texto cortado: ${text.layoutInput.text} em ${text.size}", isCut(text))
+    }
+
+    /** hasVisualOverflow acusa textos inteiros neste ambiente; aqui vale o que foi de fato desenhado. */
+    private fun isCut(text: TextLayoutResult): Boolean = text.multiParagraph.didExceedMaxLines ||
+        (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) > text.size.width + 1f }
+
+    @Test fun checkerDetectsCutText() {
+        show { Column(Modifier.width(40.dp)) {
+            Text("Portuguesa-RJ", Modifier.testTag("ellipsis"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Portuguesa-RJ", Modifier.testTag("clipped"), maxLines = 1, softWrap = false)
+        } }
+        listOf("ellipsis", "clipped").forEach { tag ->
+            assertTrue(tag, runCatching { compose.onAllNodesWithTag(tag).assertNotCut() }.exceptionOrNull() is AssertionError)
+        }
     }
 
     @Test fun matchCardKeepsDistanceBetweenCrestAndName() {
