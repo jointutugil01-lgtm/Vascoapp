@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.worker
 
 import android.content.Context
+import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
@@ -26,7 +27,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         var succeeded = true
         try { syncMutex.withLock { sync() } }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) {
+        catch (e: Throwable) {
+            // Inclui Error (ex.: NoSuchMethodError): a próxima sincronização precisa ser agendada de qualquer forma.
+            Log.e(TAG, "Falha na sincronização", e)
             succeeded = false
             try { container.settings.recordSync(System.currentTimeMillis(), SyncStatus.FAILED, e.message ?: "Falha na sincronização") }
             catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { }
@@ -34,6 +37,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         try { container.scheduler.scheduleNext(lane) }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { container.scheduler.scheduleFallback(lane) }
+        try { container.matchAlarms.scheduleUpcoming() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { Log.w(TAG, "Falha ao agendar alertas de jogo", e) }
         return if (succeeded) Result.success() else Result.failure()
     }
 
@@ -125,6 +131,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
     companion object {
         const val KEY_FORCE = "force_source_retry"
+        private const val TAG = "SyncWorker"
         private val syncMutex = Mutex()
         private const val NOTIFICATION_HISTORY = "news_notification_history"
         private const val HISTORY_KEY = "notified_topics"

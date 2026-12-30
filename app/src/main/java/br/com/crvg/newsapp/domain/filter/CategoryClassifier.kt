@@ -9,7 +9,8 @@ object CategoryClassifier {
         NewsCategory.FEMININO to listOf("feminino", "feminina", "mulheres", "meninas da colina"),
         NewsCategory.FUTSAL to listOf("futsal", "futebol de salao"),
         NewsCategory.AREIA to listOf("futebol de areia", "beach soccer"),
-        NewsCategory.OUTRAS to listOf("basquete", "remo", "natacao", "atletismo", "esportes olimpicos", "judo")
+        // "remo" sozinho também é o Clube do Remo, adversário no futebol.
+        NewsCategory.OUTRAS to listOf("basquete", "de remo", "remo do vasco", "remador", "remadores", "regata", "natacao", "atletismo", "esportes olimpicos", "judo")
     )
 
     fun classify(title: String, summary: String): NewsCategory {

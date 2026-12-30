@@ -11,7 +11,7 @@ import br.com.crvg.newsapp.data.local.dao.*
 import br.com.crvg.newsapp.data.local.entity.*
 import br.com.crvg.newsapp.domain.filter.DefaultMutedKeywords
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
-import br.com.crvg.newsapp.domain.filter.StrictClubFilter
+import br.com.crvg.newsapp.domain.filter.SourcePolicy
 import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
@@ -187,10 +187,10 @@ abstract class ClubNewsDatabase : RoomDatabase() {
         }
         private fun cleanArticles(db: SupportSQLiteDatabase) {
             val remove = mutableListOf<String>(); val muted = MutedKeywordsFilter()
-            db.query("SELECT id, title, summary, sourceTier FROM news_articles").use { c ->
+            db.query("SELECT id, title, summary, sourceTier, sourceId FROM news_articles").use { c ->
                 while (c.moveToNext()) {
                     val tier = runCatching { SourceTier.valueOf(c.getString(3)) }.getOrDefault(SourceTier.TIER_3)
-                    if (!StrictClubFilter.accepts(c.getString(1), c.getString(2), tier) ||
+                    if (!SourcePolicy.accepts(c.getString(4), c.getString(1), c.getString(2), tier) ||
                         muted.isBlocked(c.getString(1), c.getString(2), DefaultMutedKeywords.all)) remove.add(c.getString(0))
                 }
             }

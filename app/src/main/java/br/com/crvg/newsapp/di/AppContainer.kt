@@ -44,5 +44,6 @@ class AppContainer(context: Context) {
     val settings by lazy { SettingsRepository(database) }
     val notifications by lazy { NotificationHelper(appContext) }
     val matchAlerts by lazy { MatchAlertDispatcher(matches, settings, notifications) }
+    val matchAlarms by lazy { MatchAlarmScheduler(appContext, matches) }
     val scheduler by lazy { AdaptiveSyncScheduler(appContext, matches) }
 }

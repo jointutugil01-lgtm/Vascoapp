@@ -5,6 +5,18 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Único lugar onde a versão do app é definida. O nome do APK e o CI derivam daqui.
+val appVersionName = "4.6"
+val appVersionCode = 14
+
+// Assinatura fixa: sem ela, o Android recusa instalar uma versão por cima da outra.
+val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull?.takeIf(String::isNotBlank)
+val signingPassword = providers.environmentVariable("SIGNING_PASSWORD").orNull?.takeIf(String::isNotBlank)
+val signingKeyAlias = "colina-news"
+val hasFixedSigning = signingStoreFile != null && signingPassword != null
+
+base.archivesName.set("Colina_News_v$appVersionName" + if (hasFixedSigning) "" else "-SEM_ASSINATURA_FIXA")
+
 android {
     namespace = "br.com.crvg.newsapp"
     compileSdk = 35
@@ -12,19 +24,32 @@ android {
         applicationId = "br.com.crvg.newsapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "4.5"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+    signingConfigs {
+        if (hasFixedSigning) create("fixed") {
+            storeFile = file(signingStoreFile!!)
+            storePassword = signingPassword
+            keyAlias = signingKeyAlias
+            keyPassword = signingPassword
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (hasFixedSigning) "fixed" else "debug")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    applicationVariants.all {
-        if (buildType.name == "debug") {
-            outputs.all {
-                (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                    "Colina_News_Alpha_v4.5-debug.apk"
-            }
-        }
+    lint {
+        abortOnError = true
+        error += "NewApi"
+        checkReleaseBuilds = false
     }
 }
 dependencies {

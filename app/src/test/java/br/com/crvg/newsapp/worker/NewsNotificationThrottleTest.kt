@@ -43,6 +43,12 @@ class NewsNotificationThrottleTest {
         assertEquals("new", selected?.id)
     }
 
+    @Test fun dayKeyChangesAtMidnightInBrasilia() {
+        val beforeMidnight = java.time.Instant.parse("2027-01-14T02:59:59Z").toEpochMilli()
+        assertEquals("2027-01-13", NewsNotificationThrottle.dayKey(beforeMidnight))
+        assertEquals("2027-01-14", NewsNotificationThrottle.dayKey(beforeMidnight + 1_000))
+    }
+
     @Test fun isolatedRumorCannotTriggerNotification() {
         val now = 20_000_000L
         val rumor = article("rumor", "Vasco negocia reforço", now - 10_000).copy(reliability = ReliabilityBadge.RUMOR)
