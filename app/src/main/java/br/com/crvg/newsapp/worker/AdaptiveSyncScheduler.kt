@@ -55,7 +55,7 @@ class AdaptiveSyncScheduler(
     fun triggerImmediateSync() {
         workManager.cancelUniqueWork(LANE_A)
         workManager.cancelUniqueWork(LANE_B)
-        enqueue(IMMEDIATE, 0, ExistingWorkPolicy.REPLACE)
+        enqueue(IMMEDIATE, 0, ExistingWorkPolicy.REPLACE, force = true)
     }
 
     fun ensureScheduled() {
@@ -90,12 +90,12 @@ class AdaptiveSyncScheduler(
         workManager.enqueueUniquePeriodicWork(CLEANUP, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    private fun enqueue(lane: String, delayMinutes: Long, policy: ExistingWorkPolicy) {
+    private fun enqueue(lane: String, delayMinutes: Long, policy: ExistingWorkPolicy, force: Boolean = false) {
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(constraints)
             .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
-            .setInputData(workDataOf(KEY_LANE to lane))
+            .setInputData(workDataOf(KEY_LANE to lane, SyncWorker.KEY_FORCE to force))
             .addTag(SYNC_TAG)
             .build()
         workManager.enqueueUniqueWork(lane, policy, request)
