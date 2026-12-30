@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import br.com.crvg.newsapp.R
 import br.com.crvg.newsapp.domain.filter.TextNormalizer
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 fun CrossMark(modifier: Modifier = Modifier, color: Color = Color.White) {
@@ -43,6 +42,9 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
     "fluminense" -> Color(0xFF7A1533) to Color(0xFF006443)
     "portuguesa rj", "portuguesa" -> Color(0xFF006437) to Color(0xFF9F1731)
     "vitoria" -> Color(0xFFB60926) to Color(0xFF19191C)
+    "novorizontino" -> Color(0xFFB88A00) to Color(0xFF19191C)
+    "vila nova" -> Color(0xFFB60926) to Color(0xFF6E0A1A)
+    "juventude" -> Color(0xFF006437) to Color(0xFF123B29)
     "palmeiras" -> Color(0xFF006437) to Color(0xFF123B29)
     "flamengo" -> Color(0xFFB60926) to Color(0xFF19191C)
     "sao paulo" -> Color(0xFFB51630) to Color(0xFF222228)
@@ -52,7 +54,7 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
 }
 
 @Composable
-fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp, crestUrl: String? = null) {
+fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val normalized = TextNormalizer.normalize(name)
     val colors = clubColors(name)
     val short = when (normalized) {
@@ -63,13 +65,13 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, siz
         "americano" -> "AME"
         "portuguesa rj", "portuguesa" -> "POR"
         "vitoria" -> "VIT"
+        "vila nova" -> "VIL"
         else -> normalized.split(" ").filter { it.isNotBlank() }.let { words ->
             if (words.size > 1) words.take(3).joinToString("") { it.take(1) }
             else words.firstOrNull().orEmpty().take(3)
         }.uppercase()
     }
-    val remoteUrl = rememberRemoteImage(normalized, { cachedCrest(name) }, { crest(name) })
-    val url = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" } ?: remoteUrl
+    val url = rememberRemoteImage(normalized, { cachedCrest(name) }, { crest(name) })
     var loaded by remember(url) { mutableStateOf(false) }
     // Tudo é proporcional ao tamanho pedido, para o escudo nunca invadir o texto ao lado.
     val letters = with(LocalDensity.current) { (size * 0.33f).toSp() }

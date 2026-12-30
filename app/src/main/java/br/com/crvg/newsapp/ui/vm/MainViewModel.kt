@@ -91,6 +91,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    val tables = container.games.tables
+
     val isSyncing = container.scheduler.observeSyncRunning()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

@@ -19,8 +19,12 @@ class ClubNewsApplication : Application(), ImageLoaderFactory {
         container.scheduler.ensureScheduled()
         container.scheduler.scheduleDailyCleanup()
         appScope.launch {
-            try { container.matchAlarms.scheduleUpcoming() }
-            catch (e: Exception) { Log.w("ClubNewsApplication", "Falha ao agendar alertas de jogo", e) }
+            try {
+                container.games.load()
+                container.matchAlarms.scheduleUpcoming()
+                if (container.games.refresh()) container.matchAlarms.scheduleUpcoming()
+            }
+            catch (e: Exception) { Log.w("ClubNewsApplication", "Falha ao preparar os jogos", e) }
         }
     }
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

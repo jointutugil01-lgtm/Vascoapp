@@ -29,7 +29,8 @@ class MatchRepository(database: ClubNewsDatabase) {
     suspend fun inWindow(from: Long, to: Long): List<MatchEvent> =
         dao.getInWindow(from, to).map { it.toDomain() }
 
-    suspend fun upsert(event: MatchEvent) = dao.upsert(event.toEntity())
+    suspend fun replaceAll(events: List<MatchEvent>, now: Long = System.currentTimeMillis()) =
+        dao.replaceAll(events.filter { it.scoreSummary != null || it.estimatedEndEpochMs >= now - RESULT_WAIT_MS }.map { it.toEntity() })
 
     suspend fun getById(id: String): MatchEvent? = dao.getById(id)?.toDomain()
 
@@ -41,5 +42,10 @@ class MatchRepository(database: ClubNewsDatabase) {
 
     suspend fun markPreMatchNotified(id: String) {
         dao.markPreMatchNotified(id)
+    }
+
+    companion object {
+        /** Jogo passado sem placar some depois deste prazo. */
+        const val RESULT_WAIT_MS = 3L * 24 * 60 * 60 * 1000
     }
 }

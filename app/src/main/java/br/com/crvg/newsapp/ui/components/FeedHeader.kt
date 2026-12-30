@@ -47,14 +47,14 @@ fun FeedHeader(match: MatchEvent?, settings: AppSettings, syncing: Boolean, now:
 @Composable
 private fun NextMatchPill(match: MatchEvent, now: Long, onClick: () -> Unit) {
     val p = LocalClubPalette.current
-    val status = CountdownFormatter.short(match.kickoffEpochMs, now)
+    val status = if (match.hasTime) CountdownFormatter.short(match.kickoffEpochMs, now) else "sem horário"
     Surface(onClick = onClick, shape = CircleShape, color = p.surfaceElevated, border = BorderStroke(1.dp, p.border),
         modifier = Modifier.semantics { contentDescription = "Próximo jogo: ${match.pairing}. Abrir Jogos" }) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ClubCrest(match.homeTeam, match.isHome, size = 28.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(UiFormatters.postDateTime(match.kickoffEpochMs), Modifier.testTag("pill-date"), color = p.textPrimary,
+                Text(match.dateLabel ?: UiFormatters.postDateTime(match.kickoffEpochMs), Modifier.testTag("pill-date"), color = p.textPrimary,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 if (status != null) Text(status, color = if (status == "AO VIVO") p.accent else p.textSecondary,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)

@@ -22,24 +22,21 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 
 private data class Stat(val label: String, val width: Dp, val strong: Boolean = false, val value: (StandingRow) -> String)
 
-private fun statsFor(rows: List<StandingRow>): List<Stat> = buildList {
+private val stats: List<Stat> = buildList {
     add(Stat("PTS", 40.dp, strong = true) { it.points.toString() })
     add(Stat("J", 32.dp) { it.played.toString() })
     add(Stat("V", 32.dp) { it.wins.toString() })
     add(Stat("E", 32.dp) { it.draws.toString() })
     add(Stat("D", 32.dp) { it.losses.toString() })
-    if (rows.all { it.goalDifference != null }) {
-        add(Stat("GP", 36.dp) { it.goalsFor.toString() })
-        add(Stat("GC", 36.dp) { it.goalsAgainst.toString() })
-        add(Stat("SG", 36.dp) { row -> row.goalDifference!!.let { if (it > 0) "+$it" else it.toString() } })
-    }
+    add(Stat("GP", 36.dp) { it.goalsFor.toString() })
+    add(Stat("GC", 36.dp) { it.goalsAgainst.toString() })
+    add(Stat("SG", 36.dp) { row -> row.goalDifference.let { if (it > 0) "+$it" else it.toString() } })
 }
 
 /** Posição, escudo e nome ficam fixos; se os números não couberem, só eles rolam para o lado. */
 @Composable
 fun StandingsTable(rows: List<StandingRow>, modifier: Modifier = Modifier) {
     val p = LocalClubPalette.current
-    val stats = statsFor(rows)
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val statsWidth = stats.fold(0.dp) { total, stat -> total + stat.width }
@@ -58,7 +55,7 @@ fun StandingsTable(rows: List<StandingRow>, modifier: Modifier = Modifier) {
                         Box(Modifier.width(3.dp).height(48.dp).background(if (vasco) p.accent else p.bg))
                         Text(row.position.toString(), Modifier.width(33.dp), color = p.textSecondary, textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-                        ClubCrest(row.club, vasco, size = 24.dp, crestUrl = row.crestUrl)
+                        ClubCrest(row.club, vasco, size = 24.dp)
                         Text(row.club, Modifier.padding(start = 12.dp, end = 4.dp).testTag("club-name"), color = p.textPrimary,
                             style = MaterialTheme.typography.bodyMedium, fontWeight = if (vasco) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)

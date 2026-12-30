@@ -1,0 +1,17 @@
+name: Conferir jogos
+
+on:
+  push:
+    paths:
+      - 'dados/**'
+      - 'ferramentas/conferir_jogos.py'
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 ferramentas/conferir_jogos.py

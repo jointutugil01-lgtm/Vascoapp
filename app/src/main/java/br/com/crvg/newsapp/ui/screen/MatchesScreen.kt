@@ -15,8 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.data.local.CompetitionTable
-import br.com.crvg.newsapp.data.local.DefaultStandings
-import br.com.crvg.newsapp.data.local.RemoteStandings
+import br.com.crvg.newsapp.data.local.GameFile
 import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.util.BroadcastExtractor
 import br.com.crvg.newsapp.ui.components.MatchCard
@@ -28,15 +27,10 @@ import br.com.crvg.newsapp.ui.vm.MainUiState
 private val matchTabs = listOf("Próximos", "Resultados", "Tabela")
 
 @Composable
-fun MatchesScreen(state: MainUiState) {
+fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>) {
     val palette = LocalClubPalette.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var selectedCompetition by rememberSaveable { mutableStateOf(DefaultStandings.competitions.first()) }
-    var remoteTables by remember { mutableStateOf<Map<String, CompetitionTable>?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        try { remoteTables = RemoteStandings.load() } finally { loading = false }
-    }
+    var selectedCompetition by rememberSaveable { mutableStateOf(GameFile.COMPETITIONS.first()) }
 
     Column(Modifier.fillMaxSize()) {
         Text("Jogos", Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), color = palette.textPrimary,
@@ -62,21 +56,27 @@ fun MatchesScreen(state: MainUiState) {
                 else -> {
                     item {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DefaultStandings.competitions.forEach { competition ->
+                            GameFile.COMPETITIONS.forEach { competition ->
                                 FilterChip(selected = selectedCompetition == competition, onClick = { selectedCompetition = competition },
                                     label = { Text(competition) }, shape = CircleShape,
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.textPrimary, selectedLabelColor = palette.bg))
                             }
                         }
                     }
-                    val table = (remoteTables ?: DefaultStandings.tables)[selectedCompetition]
-                    if (table != null && table.rows.isNotEmpty()) {
+                    val table = tables.firstOrNull { it.competition == selectedCompetition }
+                    if (table != null && table.groups.any { it.rows.isNotEmpty() }) {
                         item {
-                            Text("${table.competition} ${table.season.substringBefore(" (")}", Modifier.padding(horizontal = 16.dp),
+                            Text("${table.competition} ${table.season}", Modifier.padding(horizontal = 16.dp),
                                 color = palette.textPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        item { StandingsTable(table.rows) }
-                    } else if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
+                        table.groups.forEach { group ->
+                            group.name?.let { name ->
+                                item { Text(name, Modifier.padding(start = 16.dp, top = 8.dp), color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
+                            }
+                            item { StandingsTable(group.rows) }
+                        }
+                    }
                     else item { EmptyState("Tabela ainda não disponível", "A classificação da $selectedCompetition aparece aqui quando for publicada.".replace("da Brasileirão", "do Brasileirão").replace("da Carioca", "do Carioca")) }
                 }
             }
@@ -86,7 +86,9 @@ fun MatchesScreen(state: MainUiState) {
 
 @Composable
 private fun GameCard(match: MatchEvent, state: MainUiState, finished: Boolean) =
-    MatchCard(BroadcastExtractor.forMatch(match, state.articles), Modifier.padding(horizontal = 16.dp), finished, state.now)
+    // Com a bola rolando o jogo já saiu de "Próximos", mas ainda não está encerrado.
+    MatchCard(BroadcastExtractor.forMatch(match, state.articles), Modifier.padding(horizontal = 16.dp),
+        finished && (match.scoreSummary != null || match.estimatedEndEpochMs < state.now), state.now)
 
 @Composable
 private fun EmptyState(title: String, message: String) {

@@ -16,7 +16,7 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
 
-@Database(entities = [NewsArticleEntity::class, ArticleSourceEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 10, exportSchema = false)
+@Database(entities = [NewsArticleEntity::class, ArticleSourceEntity::class, MatchEventEntity::class, NewsSourceEntity::class, AppSettingsEntity::class], version = 11, exportSchema = false)
 @TypeConverters(ClubTypeConverters::class)
 abstract class ClubNewsDatabase : RoomDatabase() {
     abstract fun newsArticleDao(): NewsArticleDao
@@ -39,11 +39,7 @@ abstract class ClubNewsDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) { }
         }
         private val MIGRATION_3_4 = object : Migration(3, 4) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                DefaultMatches.all.filter { it.competition.startsWith("Carioca") }.forEach {
-                    db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(it.venue, it.id))
-                }
-            }
+            override fun migrate(db: SupportSQLiteDatabase) { }
         }
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -154,10 +150,15 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE news_sources ADD COLUMN lastError TEXT")
             }
         }
+        internal val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_events ADD COLUMN dateLabel TEXT")
+            }
+        }
         @Volatile private var instance: ClubNewsDatabase? = null
         fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .addCallback(SeedCallback()).build().also { instance = it }
         }
     }
@@ -181,7 +182,7 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                     arrayOf(DefaultSources.all.first { it.id == "ge-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId = 'ge-vasco'")
                 db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1", arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
-                cleanArticles(db); seedMatches(db)
+                cleanArticles(db)
                 db.execSQL("DELETE FROM news_articles WHERE publishedAt < ?", arrayOf(System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000))
                 db.setTransactionSuccessful()
             } finally { db.endTransaction() }
@@ -209,17 +210,6 @@ abstract class ClubNewsDatabase : RoomDatabase() {
                 rows.drop(1).forEach { db.execSQL("DELETE FROM news_articles WHERE id = ?", arrayOf(it.id)) }
                 db.execSQL("UPDATE news_articles SET normalizedUrl = ?, isRead = ?, isDismissed = ? WHERE id = ?",
                     arrayOf(url, rows.maxOf { it.read }, rows.minOf { it.dismissed }, keep.id))
-            }
-        }
-        private fun seedMatches(db: SupportSQLiteDatabase) {
-            val existing = mutableSetOf<String>()
-            db.query("SELECT id FROM match_events").use { c -> while (c.moveToNext()) existing.add(c.getString(0)) }
-            DefaultMatches.all.filter { it.id in existing && it.competition.startsWith("Carioca") }.forEach {
-                db.execSQL("UPDATE match_events SET venue = ? WHERE id = ?", arrayOf(it.venue, it.id))
-            }
-            DefaultMatches.missing(existing).forEach { m ->
-                db.execSQL("INSERT OR IGNORE INTO match_events (id, opponent, competition, kickoffEpochMs, estimatedEndEpochMs, broadcastChannel, venue, scoreSummary, notifiedPreMatch, updatedAt, isHome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-                    arrayOf(m.id, m.opponent, m.competition, m.kickoffEpochMs, m.estimatedEndEpochMs, m.broadcastChannel, m.venue, m.scoreSummary, m.updatedAt, if (m.isHome) 1 else 0))
             }
         }
     }

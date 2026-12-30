@@ -214,7 +214,7 @@ APPENDIX_V2_ROADMAP_AND_GATE:
 - O feed suporta atualização por gesto. URLs são normalizadas sem parâmetros de rastreamento e com a consulta ordenada. Manchetes do Google têm o sufixo do veículo separado.
 - O filtro exige menção ao Vasco no título, com resumo permitido apenas para fontes TIER_1. As palavras bet, betano, apostas e cassino são bloqueadas silenciosamente.
 - A fonte genérica ge é removida, ge Vasco passa a TIER_1 e Google permanece TIER_3. A abertura do banco limpa artigos inválidos e jogos manuais, preservando os jogos semeados.
-- DefaultMatches contém as seis partidas do Carioca 2027 e o resultado de 2026 fornecidos na especificação. A semeadura é idempotente por adversário normalizado e horário. O próximo jogo é o primeiro com horário maior ou igual ao atual. Resultados mostram os cinco jogos anteriores mais recentes.
+- Jogos e classificação vêm de `dados/jogos.json` (ver AGENTS.md). O próximo jogo é o primeiro com horário maior ou igual ao atual. Resultados mostram os cinco jogos anteriores mais recentes.
 - Escudos fixos de 46.dp seguem mandante × visitante, sem rótulos de mando ou faixa sob a sigla. Metadados disponíveis aparecem em uma linha. A transmissão pode ser extraída de notícias relacionadas ao jogo.
 - Room versão 3 preserva a migração da versão 1 para 2 e aplica a limpeza e semeadura na abertura. APK 1.5.1, versionCode 2.
 - Sem testes de imagem ou ferramentas de captura visual. GitHub Actions executa testes unitários e publica somente app-debug-apk por 7 dias.

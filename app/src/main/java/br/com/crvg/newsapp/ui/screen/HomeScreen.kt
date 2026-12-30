@@ -45,9 +45,13 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showHeader by remember { mutableStateOf(true) }
-    // Um vídeo por vez; sair da aba encerra a reprodução.
+    // Um vídeo por vez; sair da aba ou rolar para longe encerra, e voltar mostra a capa de novo.
     var playingId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(active) { if (!active) playingId = null }
+    LaunchedEffect(listState) {
+        snapshotFlow { playingId?.let { id -> listState.layoutInfo.visibleItemsInfo.any { it.key == id } } }
+            .collect { visible -> if (visible == false) playingId = null }
+    }
 
     LaunchedEffect(listState) {
         var previousPosition = 0

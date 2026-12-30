@@ -34,4 +34,4 @@ Com JDK 17 e Android SDK 35:
 ## Onde ficam os dados
 
 - Fontes de notícias: `DefaultSources.kt`. Regras de cada fonte: `SourcePolicy.kt`.
-- Jogos: `DefaultMatches.kt`. Tabela: `standings.json`.
+- Jogos e classificação: `dados/jogos.json`. Para atualizar, peça a qualquer IA com acesso ao repositório: **"Atualizar tabela de jogos"**. O passo a passo está em [AGENTS.md](AGENTS.md), e os aparelhos recebem sem APK novo.
