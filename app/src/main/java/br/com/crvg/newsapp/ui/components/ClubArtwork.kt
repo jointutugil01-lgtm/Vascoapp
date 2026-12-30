@@ -72,7 +72,7 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, siz
     }
     val images = LocalRemoteImages.current
     val remoteUrl = key(normalized) {
-        val found by produceState(images?.cachedCrest(name), images) { images?.crest(name)?.let { value = it } }
+        val found by produceState(images?.cachedCrest(name), images) { value = images?.crest(name) ?: value }
         found
     }
     val url = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" } ?: remoteUrl

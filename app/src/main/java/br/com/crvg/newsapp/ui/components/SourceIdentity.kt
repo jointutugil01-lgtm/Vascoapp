@@ -49,9 +49,7 @@ fun SourceAvatar(profile: SourceProfile, size: Dp = 40.dp) {
     val images = LocalRemoteImages.current
     val context = LocalContext.current
     val url = key(profile.key) {
-        val found by produceState(images?.cachedAvatar(profile), images) {
-            images?.avatar(profile)?.let { value = it }
-        }
+        val found by produceState(images?.cachedAvatar(profile), images) { value = images?.avatar(profile) ?: value }
         found
     }
     Box(
