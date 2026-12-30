@@ -1,6 +1,9 @@
 package br.com.crvg.newsapp.data.local
 
-data class StandingRow(val position: Int, val club: String, val points: Int, val played: Int, val wins: Int, val draws: Int, val losses: Int, val crestUrl: String? = null)
+data class StandingRow(val position: Int, val club: String, val points: Int, val played: Int, val wins: Int, val draws: Int, val losses: Int,
+    val crestUrl: String? = null, val goalsFor: Int? = null, val goalsAgainst: Int? = null) {
+    val goalDifference: Int? get() = if (goalsFor != null && goalsAgainst != null) goalsFor - goalsAgainst else null
+}
 data class CompetitionTable(val competition: String, val season: String, val rows: List<StandingRow>)
 
 object DefaultStandings {
@@ -33,7 +36,8 @@ object RemoteStandings {
                     val rows = buildList {
                         for (j in 0 until rowsJson.length()) {
                             val row = rowsJson.getJSONObject(j)
-                            add(StandingRow(row.getInt("position"), row.getString("club"), row.getInt("points"), row.getInt("played"), row.getInt("wins"), row.getInt("draws"), row.getInt("losses"), row.optString("crestUrl").takeIf(String::isNotBlank)))
+                            add(StandingRow(row.getInt("position"), row.getString("club"), row.getInt("points"), row.getInt("played"), row.getInt("wins"), row.getInt("draws"), row.getInt("losses"), row.optString("crestUrl").takeIf(String::isNotBlank),
+                                goalsFor = if (row.has("goalsFor")) row.getInt("goalsFor") else null, goalsAgainst = if (row.has("goalsAgainst")) row.getInt("goalsAgainst") else null))
                         }
                     }
                     put(item.getString("competition"), CompetitionTable(item.getString("competition"), item.getString("season"), rows))

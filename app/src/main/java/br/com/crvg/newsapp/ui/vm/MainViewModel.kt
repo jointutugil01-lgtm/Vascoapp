@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -57,9 +56,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         Triple(next.first, next.second, results)
     }
     private val hero = ticks.flatMapLatest { container.matches.hero(it) }
-    val countdownNow = flow {
-        while (true) {
-            emit(System.currentTimeMillis())
             delay(1_000)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), System.currentTimeMillis())
@@ -100,13 +96,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             try {
                 container.news.fetchAndCacheArticleContent(id)
-                if (container.news.article(id).first()?.fullContent == null) {
-                    messages.value = "Matéria completa indisponível. O resumo continua disponível."
-                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                messages.value = "Não foi possível carregar a matéria."
+                // O resumo e o link para a matéria original continuam na tela.
             } finally {
                 loadingArticle.value = null
             }
@@ -130,10 +123,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun setQuietEnabled(enabled: Boolean) = action { container.settings.setQuietEnabled(enabled) }
     fun setQuietStart(minute: Int) = action { container.settings.setQuietStart(minute) }
     fun setQuietEnd(minute: Int) = action { container.settings.setQuietEnd(minute) }
-    fun syncNow() {
-        container.scheduler.triggerImmediateSync()
-        messages.value = "Sincronização solicitada."
-    }
+    fun setSourceEnabled(id: String, enabled: Boolean) = action { container.sources.setEnabled(id, enabled) }
+    fun syncNow() = container.scheduler.triggerImmediateSync()
 
     fun clearCache() = action({ messages.value = "Cache local limpo." }) { container.news.clearCache() }
 

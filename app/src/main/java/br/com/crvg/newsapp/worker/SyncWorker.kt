@@ -2,6 +2,7 @@ package br.com.crvg.newsapp.worker
 
 import android.content.Context
 import android.util.Log
+import br.com.crvg.newsapp.domain.filter.GoogleHeadlineCleaner
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
@@ -66,6 +67,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         val successes = results.filterIsInstance<FeedFetchResult.Success>()
         val failures = results.filterIsInstance<FeedFetchResult.Failure>()
+        container.remoteImages.rememberOutlets(successes.flatMap { it.items }.mapNotNull { item ->
+            val url = item.outletUrl ?: return@mapNotNull null
+            (GoogleHeadlineCleaner.clean(item.title).outlet ?: item.outletName)?.let { it to url }
+        }.toMap())
         val sourceHealth = container.sources.enabled()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
         val existingSourceIds = container.news.sourceIds(existing.map { it.id })

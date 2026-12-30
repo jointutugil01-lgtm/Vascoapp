@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -18,6 +19,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.crvg.newsapp.di.ClubNewsApplication
+import br.com.crvg.newsapp.ui.components.LocalRemoteImages
 import br.com.crvg.newsapp.ui.navigation.AppNavHost
 import br.com.crvg.newsapp.ui.theme.AppTheme
 import br.com.crvg.newsapp.ui.theme.ClubColorPalettes
@@ -48,7 +50,7 @@ class MainActivity : ComponentActivity() {
                 controller.hide(WindowInsetsCompat.Type.navigationBars())
             }
             AppTheme(state.settings.themePreset) {
-                AppNavHost(viewModel, state)
+                CompositionLocalProvider(LocalRemoteImages provides container.remoteImages) { AppNavHost(viewModel, state) }
             }
         }
     }

@@ -62,8 +62,3 @@ object DecisiveDay {
         }
     }
 }
-
-object ClubCrestSlug {
-    fun from(name: String): String = TextNormalizer.normalize(name)
-        .replace(Regex("[^a-z0-9]+"), "_").trim('_')
-}

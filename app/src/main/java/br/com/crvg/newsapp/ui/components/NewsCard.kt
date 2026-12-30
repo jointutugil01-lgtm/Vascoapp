@@ -30,14 +30,13 @@ fun NewsCard(article: NewsArticle, onClick: () -> Unit, onShareError: () -> Unit
     var titleOverflows by remember(article.id, article.title) { mutableStateOf(false) }
     var summaryOverflows by remember(article.id, article.summary) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SourceIdentity(article.sourceId, article.sourceName, Modifier.weight(1f))
-                Text(UiFormatters.postDateTime(article.publishedAt), color = palette.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                SourceIdentity(article.sourceId, article.sourceName, Modifier.weight(1f), detail = UiFormatters.postDateTime(article.publishedAt))
             }
             Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(top = 10.dp)) {
                 if (transferStatus != null) {

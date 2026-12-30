@@ -6,8 +6,8 @@ plugins {
 }
 
 // Único lugar onde a versão do app é definida. O nome do APK e o CI derivam daqui.
-val appVersionName = "4.6"
-val appVersionCode = 14
+val appVersionName = "4.7"
+val appVersionCode = 15
 
 // Assinatura fixa: sem ela, o Android recusa instalar uma versão por cima da outra.
 val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull?.takeIf(String::isNotBlank)
@@ -46,6 +46,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
         abortOnError = true
         error += "NewApi"
@@ -72,5 +73,10 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.jsoup)
     implementation(libs.coil.compose)
+    implementation(libs.telephoto)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

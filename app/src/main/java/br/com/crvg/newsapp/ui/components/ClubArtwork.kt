@@ -4,11 +4,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,15 +21,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import br.com.crvg.newsapp.R
 import br.com.crvg.newsapp.domain.filter.TextNormalizer
-import br.com.crvg.newsapp.domain.util.ClubCrestSlug
-import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
@@ -49,9 +54,7 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
 }
 
 @Composable
-fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, crestUrl: String? = null) {
-    val context = LocalContext.current
-    val palette = LocalClubPalette.current
+fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp, crestUrl: String? = null) {
     val normalized = TextNormalizer.normalize(name)
     val colors = clubColors(name)
     val short = when (normalized) {
@@ -67,19 +70,27 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, cre
             else words.firstOrNull().orEmpty().take(3)
         }.uppercase()
     }
-    val crestSlug = ClubCrestSlug.from(name)
-    val crestId = remember(crestSlug) { context.resources.getIdentifier("crest_$crestSlug", "drawable", context.packageName) }
-    Box(modifier.requiredSize(46.dp).clip(RoundedCornerShape(15.dp)).background(
-        if (isVasco) Brush.linearGradient(listOf(Color(0xFF23232A), Color(0xFF08080B)))
-        else Brush.linearGradient(listOf(colors.first, colors.second))
-    ), contentAlignment = Alignment.Center) {
-        if (crestId != 0) AsyncImage(model = crestId, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize())
-        else if (isVasco) CrossMark(Modifier.requiredSize(34.dp), palette.accent)
-        else Text(short, color = if (normalized == "madureira") Color(0xFFFFD54F) else Color.White,
-            fontSize = 13.sp, fontWeight = FontWeight.Black)
-        val safeCrestUrl = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" }
-        if (!isVasco && safeCrestUrl != null) {
-            AsyncImage(model = safeCrestUrl, contentDescription = "Escudo de $name", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)))
+    val images = LocalRemoteImages.current
+    val remoteUrl = key(normalized) {
+        val found by produceState(images?.cachedCrest(name), images) { images?.crest(name)?.let { value = it } }
+        found
+    }
+    val url = crestUrl?.trim()?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" } ?: remoteUrl
+    var loaded by remember(url) { mutableStateOf(false) }
+    // Tudo é proporcional ao tamanho pedido, para o escudo nunca invadir o texto ao lado.
+    val letters = with(LocalDensity.current) { (size * 0.33f).toSp() }
+    Box(modifier.size(size).testTag("crest"), contentAlignment = Alignment.Center) {
+        if (!loaded) Box(
+            Modifier.fillMaxSize().clip(CircleShape).background(
+                if (isVasco) Brush.linearGradient(listOf(Color(0xFF23232A), Color(0xFF08080B)))
+                else Brush.linearGradient(listOf(colors.first, colors.second))
+            ), contentAlignment = Alignment.Center
+        ) {
+            if (isVasco) CrossMark(Modifier.size(size * 0.7f), Color.White)
+            else Text(short, color = if (normalized == "madureira") Color(0xFFFFD54F) else Color.White,
+                fontSize = letters, lineHeight = letters, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
         }
+        if (url != null) AsyncImage(url, "Escudo de $name", Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
+            onSuccess = { loaded = true }, onError = { loaded = false })
     }
 }

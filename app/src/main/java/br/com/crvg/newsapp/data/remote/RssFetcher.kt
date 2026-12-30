@@ -21,7 +21,8 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?, val isVideo: Boolean = false)
+data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?, val isVideo: Boolean = false,
+    val outletName: String? = null, val outletUrl: String? = null)
 sealed interface FeedFetchResult {
     val source: NewsSource
     data class Success(override val source: NewsSource, val items: List<RssItem>) : FeedFetchResult
@@ -83,7 +84,9 @@ class RssFetcher(private val client: OkHttpClient) {
                 checkedImage(baseUrl, img.attr("src").ifBlank { img.attr("data-src") }, title)
             }
         }
-        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage, isVideo)
+        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage, isVideo,
+            outletName = child("source")?.text()?.trim()?.takeIf(String::isNotBlank),
+            outletUrl = child("source")?.attr("url")?.takeIf(String::isNotBlank)?.let(::normalizeUrl))
     }
     private fun normalizeUrl(value: String) = when {
         value.startsWith("//") -> "https:$value"

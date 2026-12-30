@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import br.com.crvg.newsapp.ui.theme.ClubColorPalettes
+import br.com.crvg.newsapp.ui.components.PhotoRequest
+import br.com.crvg.newsapp.ui.components.PhotoViewer
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
 import br.com.crvg.newsapp.ui.screen.*
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
@@ -78,7 +80,9 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val bottomPadding = floatingBarBottomPadding()
+    var photo by remember { mutableStateOf<PhotoRequest?>(null) }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage(it) } }
+    Box(Modifier.fillMaxSize()) {
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), snackbarHost = {
         SnackbarHost(snackbar, Modifier.padding(bottom = if (reader) 0.dp else bottomPadding))
     }) { padding ->
@@ -89,13 +93,13 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { page -> page },
                         beyondViewportPageCount = 1) { page ->
                         when (page) {
-                            0 -> HomeScreen(state, viewModel, snackbar, heroVisible = !reader && pager.currentPage == 0, onOpen = { id ->
+                            0 -> HomeScreen(state, viewModel, snackbar, onOpen = { id ->
                                 if (br.com.crvg.newsapp.domain.util.ReaderRouteGuard.isValidArticleId(id)) viewModel.openArticle(id) {
                                     if (nav.currentDestination?.route == "tabs") nav.navigate("reader/" + Uri.encode(id)) { launchSingleTop = true }
                                 }
                             }, onOpenGames = { scope.launch { pager.animateScrollToPage(1) } })
                             1 -> MatchesScreen(state)
-                            2 -> SettingsScreen(state, viewModel)
+                            2 -> SettingsScreen(state, viewModel, active = !reader && pager.currentPage == 2)
                             else -> Unit
                         }
                     }
@@ -108,7 +112,7 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                     popExitTransition = { fadeOut(tween(80)) }
                 ) { backStack ->
                     val id = backStack.arguments?.getString("id").orEmpty()
-                    ReaderScreen(id, viewModel, onBack = { if (!nav.popBackStack()) scope.launch { pager.scrollToPage(0) } })
+                    ReaderScreen(id, viewModel, onOpenPhoto = { photo = it }, onBack = { if (!nav.popBackStack()) scope.launch { pager.scrollToPage(0) } })
                 }
             }
             if (!reader) Box(Modifier.align(Alignment.BottomCenter)) {
@@ -117,5 +121,8 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                 }
             }
         }
+    }
+    // Acima de tudo, para a foto ocupar também a área da barra de status.
+    photo?.let { PhotoViewer(it) { photo = null } }
     }
 }

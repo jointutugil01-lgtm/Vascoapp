@@ -1,12 +1,12 @@
 package br.com.crvg.newsapp.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -14,12 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.domain.model.MatchEvent
+import br.com.crvg.newsapp.domain.util.CountdownFormatter
 import br.com.crvg.newsapp.domain.util.DecisiveDay
 import br.com.crvg.newsapp.domain.util.MatchScoreFormatter
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
@@ -28,70 +30,54 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolean = false, now: Long = System.currentTimeMillis()) {
     val p = LocalClubPalette.current
     val score = MatchScoreFormatter.parse(match)
-    val live = !finished && score != null && now in match.kickoffEpochMs..match.estimatedEndEpochMs
-    val status = when {
-        live -> "AO VIVO"
-        finished -> "ENCERRADO"
-        match.updatedAt == 0L -> "AGENDA LOCAL"
-        else -> "PRÓXIMO JOGO"
-    }
-    val statusColor = if (live) p.accent else p.textSecondary
-    Surface(
-        modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = p.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, p.border.copy(alpha = 0.8f))
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(match.competition + (DecisiveDay.label(match)?.let { " · $it" } ?: ""), Modifier.weight(1f),
-                    color = p.textSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (live) Box(Modifier.padding(end = 5.dp).size(6.dp).clip(CircleShape).background(statusColor))
-                Text(status, color = statusColor, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+    val status = if (finished) "Encerrado" else CountdownFormatter.short(match.kickoffEpochMs, now)
+    val live = status == "AO VIVO"
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.surface, border = BorderStroke(1.dp, p.border)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(listOfNotNull(match.competition.replace("•", "·"), DecisiveDay.label(match)).joinToString(" · "), Modifier.weight(1f),
+                    color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (status != null) Text(status, color = if (live) p.accent else p.textSecondary,
+                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TeamCompact(match.homeTeam, match.isHome, Modifier.weight(1f))
-                Column(Modifier.widthIn(min = 72.dp, max = 104.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (score != null) {
-                        Text("${score.home}  :  ${score.away}", color = p.textPrimary,
-                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, maxLines = 1)
-                    } else {
-                        Text(if (finished) "—" else "VS", color = p.textSecondary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(if (finished) "Sem placar" else UiFormatters.postDateTime(match.kickoffEpochMs),
-                            color = p.textPrimary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Team(match.homeTeam, match.isHome, Modifier.weight(1f))
+                Column(Modifier.widthIn(min = 96.dp).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        when { score != null -> "${score.home} – ${score.away}"; finished -> "–"; else -> UiFormatters.time(match.kickoffEpochMs) },
+                        color = p.textPrimary, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+                    )
+                    Text(UiFormatters.matchDay(match.kickoffEpochMs), color = p.textSecondary, style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, softWrap = false)
                 }
-                TeamCompact(match.awayTeam, !match.isHome, Modifier.weight(1f), alignEnd = true)
+                Team(match.awayTeam, !match.isHome, Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Outlined.LocationOn, null, Modifier.size(14.dp), tint = p.textSecondary)
-                    Text(match.venue?.takeIf { it.isNotBlank() } ?: "Local a definir", color = p.textSecondary,
-                        style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (!match.broadcastChannel.isNullOrBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Outlined.LiveTv, null, Modifier.size(14.dp), tint = p.textSecondary)
-                        Text(match.broadcastChannel, color = p.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            HorizontalDivider(color = p.border, thickness = 0.5.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                InfoLine(Icons.Outlined.LocationOn, match.venue?.takeIf { it.isNotBlank() }?.replace("•", "·") ?: "Local a definir")
+                match.broadcastChannel?.takeIf { it.isNotBlank() }?.let { InfoLine(Icons.Outlined.LiveTv, it) }
             }
         }
     }
 }
 
 @Composable
-private fun TeamCompact(name: String, isVasco: Boolean, modifier: Modifier, alignEnd: Boolean = false) {
+private fun Team(name: String, isVasco: Boolean, modifier: Modifier) {
     val p = LocalClubPalette.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start) {
-        if (alignEnd) {
-            Text(name, Modifier.weight(1f, fill = false), color = p.textPrimary, style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (isVasco) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            ClubCrest(name, isVasco, modifier = Modifier.padding(start = 7.dp).size(30.dp))
-        } else {
-            ClubCrest(name, isVasco, modifier = Modifier.padding(end = 7.dp).size(30.dp))
-            Text(name, Modifier.weight(1f, fill = false), color = p.textPrimary, style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (isVasco) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ClubCrest(name, isVasco, size = 48.dp)
+        Text(name, Modifier.testTag("team-name"), color = p.textPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun InfoLine(icon: ImageVector, text: String) {
+    val p = LocalClubPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, null, Modifier.size(16.dp), tint = p.textSecondary)
+        Text(text, color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -17,11 +17,13 @@ object UiFormatters {
     private val postDateTime = DateTimeFormatter.ofPattern("dd/MM · HH:mm", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val date = DateTimeFormatter.ofPattern("dd/MM/yyyy", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val time = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
+    private val matchDay = DateTimeFormatter.ofPattern("EEE, d MMM", locale).withZone(QuietHoursPolicy.CLUB_ZONE)
     private val inputDate = DateTimeFormatter.ofPattern("dd/MM/uuuu", locale).withResolverStyle(ResolverStyle.STRICT)
     private val inputTime = DateTimeFormatter.ofPattern("HH:mm", locale).withResolverStyle(ResolverStyle.STRICT)
 
     fun dateTime(epoch: Long): String = dateTime.format(Instant.ofEpochMilli(epoch))
     fun postDateTime(epoch: Long): String = postDateTime.format(Instant.ofEpochMilli(epoch))
+    fun matchDay(epoch: Long): String = matchDay.format(Instant.ofEpochMilli(epoch)).replace(".", "")
     fun date(epoch: Long): String = date.format(Instant.ofEpochMilli(epoch))
     fun time(epoch: Long): String = time.format(Instant.ofEpochMilli(epoch))
     fun minute(value: Int): String = String.format(locale, "%02d:%02d", value / 60, value % 60)
