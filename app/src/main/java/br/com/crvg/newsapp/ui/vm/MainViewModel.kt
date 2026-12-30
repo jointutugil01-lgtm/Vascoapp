@@ -56,9 +56,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         Triple(next.first, next.second, results)
     }
     private val hero = ticks.flatMapLatest { container.matches.hero(it) }
-            delay(1_000)
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), System.currentTimeMillis())
     private val base = combine(
         container.news.feed(), matches, container.sources.all(), container.settings.observe(), hero
     ) { articles, games, sources, settings, heroMatch ->
