@@ -169,13 +169,14 @@ abstract class ClubNewsDatabase : RoomDatabase() {
             db.beginTransaction()
             try {
                 db.execSQL("DELETE FROM news_sources WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge'")
+                // O Google Notícias não informa a foto nem o endereço da matéria: foi trocado por sites diretos.
+                db.execSQL("DELETE FROM news_articles WHERE sourceId = 'google-vasco' OR url LIKE 'https://news.google.com/%'")
+                db.execSQL("DELETE FROM news_sources WHERE id = 'google-vasco'")
                 DefaultSources.all.forEach { s ->
                     db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
                         arrayOf(s.id, s.name, s.rssUrl, s.tier.name))
                     db.execSQL("UPDATE news_sources SET name = ?, tier = ? WHERE id = ?", arrayOf(s.name, s.tier.name, s.id))
                 }
-                db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'google-vasco'",
-                    arrayOf(DefaultSources.all.first { it.id == "google-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'ge-vasco'",
                     arrayOf(DefaultSources.all.first { it.id == "ge-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId = 'ge-vasco'")

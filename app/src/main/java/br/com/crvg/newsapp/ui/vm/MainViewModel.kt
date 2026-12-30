@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MainUiState(
@@ -34,14 +35,13 @@ data class MainUiState(
     val sources: List<NewsSource> = emptyList(),
     val settings: AppSettings = AppSettings(),
     val now: Long = System.currentTimeMillis(),
-    val loadingArticleId: String? = null,
+    val loadingArticles: Set<String> = emptySet(),
     val message: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(private val container: AppContainer) : ViewModel() {
-    private val openingArticle = MutableStateFlow(false)
-    private val loadingArticle = MutableStateFlow<String?>(null)
+    private val loadingArticles = MutableStateFlow<Set<String>>(emptySet())
     private val messages = MutableStateFlow<String?>(null)
     private val ticks = flow {
         while (true) {
@@ -69,36 +69,24 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             now = games.first
         )
     }
-    val uiState = combine(base, loadingArticle, messages) { state, loading, message ->
-        state.copy(loadingArticleId = loading, message = message)
+    val uiState = combine(base, loadingArticles, messages) { state, loading, message ->
+        state.copy(loadingArticles = loading, message = message)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState())
 
-    fun article(id: String): Flow<NewsArticle?> = container.news.article(id)
-
-    fun openArticle(id: String, onReady: () -> Unit) {
-        if (!openingArticle.compareAndSet(false, true)) return
+    /** "Ler mais": marca como lida e busca o texto completo, se ainda não estiver salvo. */
+    fun expandArticle(article: NewsArticle) {
+        val load = !article.isVideo && article.fullContent == null && article.id !in loadingArticles.value
+        if (load) loadingArticles.update { it + article.id }
         viewModelScope.launch {
             try {
-                if (container.news.markAsRead(id) != null) onReady()
-                else messages.value = "Matéria indisponível. Atualize o feed e tente novamente."
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { messages.value = "Não foi possível abrir a matéria." }
-            finally { openingArticle.value = false }
-        }
-    }
-
-    fun loadFullArticle(id: String) {
-        if (loadingArticle.value != null) return
-        loadingArticle.value = id
-        viewModelScope.launch {
-            try {
-                container.news.fetchAndCacheArticleContent(id)
+                container.news.markAsRead(article.id)
+                if (load) container.news.fetchAndCacheArticleContent(article.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // O resumo e o link para a matéria original continuam na tela.
+                // O resumo e o botão para a matéria original continuam na tela.
             } finally {
-                loadingArticle.value = null
+                if (load) loadingArticles.update { it - article.id }
             }
         }
     }

@@ -35,14 +35,7 @@ class RemoteImageRepository(context: Context, private val client: OkHttpClient) 
     fun profile(sourceId: String?, sourceName: String): SourceProfile {
         val rssUrl = DefaultSources.all.firstOrNull { it.id == sourceId }?.rssUrl
         val channelId = rssUrl?.toHttpUrlOrNull()?.queryParameter("channel_id")
-        return SourceProfiles.of(sourceId, sourceName, channelId, preferences.getString(outletKey(sourceName), null))
-    }
-
-    fun rememberOutlets(outlets: Map<String, String>) {
-        if (outlets.isEmpty()) return
-        preferences.edit().apply {
-            outlets.forEach { (name, url) -> if (url.startsWith("https://")) putString(outletKey(name), url) }
-        }.apply()
+        return SourceProfiles.of(sourceId, sourceName, channelId)
     }
 
     fun cachedAvatar(profile: SourceProfile): String? = preferences.getString(avatarKey(profile), null)
@@ -103,7 +96,6 @@ class RemoteImageRepository(context: Context, private val client: OkHttpClient) 
         }
     }
 
-    private fun outletKey(name: String) = "outlet:" + TextNormalizer.normalize(name)
     private fun avatarKey(profile: SourceProfile) = "avatar:" + profile.key
     private fun crestKey(club: String) = "crest:" + TextNormalizer.normalize(club)
 

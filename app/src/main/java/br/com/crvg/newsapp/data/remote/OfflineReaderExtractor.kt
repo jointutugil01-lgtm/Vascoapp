@@ -36,7 +36,7 @@ class OfflineReaderExtractor(private val client: OkHttpClient) {
                 val imageCandidate = doc.selectFirst(
                     "meta[property=og:image][content], meta[name=twitter:image][content], meta[property=twitter:image][content]"
                 )?.attr("content")?.takeIf(String::isNotBlank)
-                    ?.let { raw -> response.request.url.resolve(raw)?.toString() }
+                    ?.let { raw -> response.request.url.resolve(raw)?.newBuilder()?.scheme("https")?.build()?.toString() }
                 val image = if (googleRedirect && publisherPageUrl == null) null
                     else ImageUrlFilter.filter(imageCandidate.takeIf { publisherPageUrl != null || !googleRedirect })
 

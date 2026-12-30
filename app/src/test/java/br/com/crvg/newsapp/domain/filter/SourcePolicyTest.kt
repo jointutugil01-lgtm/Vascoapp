@@ -18,7 +18,7 @@ class SourcePolicyTest {
     }
 
     @Test fun generalSourcesStillNeedTheClubName() {
-        listOf("google-vasco", "espn-futebol", "youtube-futebol-maximo", "youtube-cazetv").forEach {
+        listOf("gazeta-vasco", "jogada10-vasco", "espn-futebol", "youtube-futebol-maximo", "youtube-cazetv").forEach {
             assertFalse(it, accepts(it, "Bastidores da vitória"))
             assertTrue(it, accepts(it, "Bastidores da vitória do Vasco"))
         }

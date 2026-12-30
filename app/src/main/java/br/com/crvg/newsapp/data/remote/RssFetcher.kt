@@ -21,8 +21,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?, val isVideo: Boolean = false,
-    val outletName: String? = null, val outletUrl: String? = null)
+data class RssItem(val title: String, val summary: String, val url: String, val publishedAt: Long, val imageUrl: String?, val isVideo: Boolean = false)
 sealed interface FeedFetchResult {
     val source: NewsSource
     data class Success(override val source: NewsSource, val items: List<RssItem>) : FeedFetchResult
@@ -61,7 +60,7 @@ class RssFetcher(private val client: OkHttpClient) {
         val baseUrl = base.toHttpUrlOrNull() ?: return null
         val url = baseUrl.resolve(normalizeUrl(rawLink))?.toString() ?: return null
         val summaryElement = child("description", "summary", "content", "content:encoded")
-        val summary = plain(summaryElement?.text().orEmpty())
+        val summary = plain(summaryElement?.text().orEmpty()).replace(feedSignature, "").trim()
         val dateText = child("pubDate", "published", "updated", "dc:date")?.text().orEmpty()
         val publishedAt = parseDate(dateText)
         if (publishedAt == null) {
@@ -78,16 +77,16 @@ class RssFetcher(private val client: OkHttpClient) {
                 tag == "enclosure" && type.startsWith("image/") || tag == "link" && type.startsWith("image/")
             if (isImage) element.attr("url").ifBlank { element.attr("href") }.takeIf(String::isNotBlank)?.let { checkedImage(baseUrl, it, title) } else null
         }
-        val embeddedImage = summaryElement?.let { block ->
+        val embeddedImage = listOfNotNull(summaryElement, child("content:encoded")).distinct().firstNotNullOfOrNull { block ->
             val markup = block.data().ifBlank { block.html() }
             Jsoup.parseBodyFragment(markup).selectFirst("img[src], img[data-src]")?.let { img ->
                 checkedImage(baseUrl, img.attr("src").ifBlank { img.attr("data-src") }, title)
             }
         }
-        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage, isVideo,
-            outletName = child("source")?.text()?.trim()?.takeIf(String::isNotBlank),
-            outletUrl = child("source")?.attr("url")?.takeIf(String::isNotBlank)?.let(::normalizeUrl))
+        return RssItem(title, summary, url, publishedAt, metadataImage ?: embeddedImage, isVideo)
     }
+    /** Assinatura que o WordPress acrescenta ao resumo: "O post … apareceu primeiro em …". */
+    private val feedSignature = Regex("""\s*(?:O post|The post|O artigo)\s.*(?:apareceu primeiro em|appeared first on)\s.*$""", RegexOption.IGNORE_CASE)
     private fun normalizeUrl(value: String) = when {
         value.startsWith("//") -> "https:$value"
         value.startsWith("http://", true) -> "https://" + value.substringAfter("://")

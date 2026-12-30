@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import br.com.crvg.newsapp.domain.model.ThemePreset
 
 data class ClubPalette(
@@ -10,6 +11,9 @@ data class ClubPalette(
     val glass: Color, val heroStart: Color, val heroMiddle: Color, val heroEnd: Color,
     val sash: Color, val watermark: Float, val isDark: Boolean
 )
+
+/** Texto de leitura: abaixo do título em destaque, mas com contraste confortável. */
+val ClubPalette.textBody: Color get() = lerp(textSecondary, textPrimary, 0.7f)
 
 object ClubColorPalettes {
     val ptbrRed = Color(0xFFC8102E)

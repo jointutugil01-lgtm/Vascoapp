@@ -2,7 +2,7 @@ package br.com.crvg.newsapp.worker
 
 import android.content.Context
 import android.util.Log
-import br.com.crvg.newsapp.domain.filter.GoogleHeadlineCleaner
+import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
@@ -67,10 +67,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         val successes = results.filterIsInstance<FeedFetchResult.Success>()
         val failures = results.filterIsInstance<FeedFetchResult.Failure>()
-        container.remoteImages.rememberOutlets(successes.flatMap { it.items }.mapNotNull { item ->
-            val url = item.outletUrl ?: return@mapNotNull null
-            (GoogleHeadlineCleaner.clean(item.title).outlet ?: item.outletName)?.let { it to url }
-        }.toMap())
         val sourceHealth = container.sources.enabled()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
         val existingSourceIds = container.news.sourceIds(existing.map { it.id })
@@ -123,9 +119,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         for (event in upcoming) if (!event.notifiedPreMatch &&
             now in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) container.matchAlerts.dispatch(event)
 
+        // Toda notícia recente sem foto passa pela página original; as novas também ganham o texto completo.
+        val withoutPhoto = container.news.recentSince(now - TimeUnit.DAYS.toMillis(3))
+            .filter { !it.isVideo && it.fullContent == null && ArticleMediaUrl.resolve(it) == null }.take(MAX_PHOTO_LOOKUPS)
+        val pending = (withoutPhoto + inserted.filter { !it.isVideo }.take(10)).distinctBy { it.id }
         val extractionLimit = Semaphore(3)
         coroutineScope {
-            inserted.take(10).map { article -> async {
+            pending.map { article -> async {
                 extractionLimit.withPermit {
                     try { container.news.fetchAndCacheArticleContent(article.id) }
                     catch (e: CancellationException) { throw e } catch (_: Exception) { }
@@ -137,6 +137,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val KEY_FORCE = "force_source_retry"
         private const val TAG = "SyncWorker"
+        private const val MAX_PHOTO_LOOKUPS = 25
         private val syncMutex = Mutex()
         private const val NOTIFICATION_HISTORY = "news_notification_history"
         private const val HISTORY_KEY = "notified_topics"

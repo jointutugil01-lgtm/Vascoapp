@@ -35,7 +35,7 @@ import coil.compose.AsyncImage
 fun rememberSourceProfile(sourceId: String?, sourceName: String): SourceProfile {
     val images = LocalRemoteImages.current
     return remember(images, sourceId, sourceName) {
-        images?.profile(sourceId, sourceName) ?: SourceProfiles.of(sourceId, sourceName, null, null)
+        images?.profile(sourceId, sourceName) ?: SourceProfiles.of(sourceId, sourceName, null)
     }
 }
 

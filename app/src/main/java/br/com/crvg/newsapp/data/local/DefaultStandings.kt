@@ -7,14 +7,14 @@ data class StandingRow(val position: Int, val club: String, val points: Int, val
 data class CompetitionTable(val competition: String, val season: String, val rows: List<StandingRow>)
 
 object DefaultStandings {
-    val competitions = listOf("Carioca", "Brasileirão", "Copa do Brasil", "Libertadores")
+    val competitions = listOf("Carioca", "Brasileirão", "Copa do Brasil", "Sul-Americana")
     val tables = mapOf(
         "Carioca" to CompetitionTable("Carioca", "2025", listOf(
             StandingRow(1, "Flamengo", 23, 11, 7, 2, 2), StandingRow(2, "Volta Redonda", 20, 11, 6, 2, 3),
             StandingRow(3, "Fluminense", 17, 11, 4, 5, 2), StandingRow(4, "Vasco", 17, 11, 4, 5, 2))),
         "Brasileirão" to CompetitionTable("Brasileirão", "2025", emptyList()),
         "Copa do Brasil" to CompetitionTable("Copa do Brasil", "2026", emptyList()),
-        "Libertadores" to CompetitionTable("Libertadores", "2026", emptyList())
+        "Sul-Americana" to CompetitionTable("Sul-Americana", "2027", emptyList())
     )
 }
 

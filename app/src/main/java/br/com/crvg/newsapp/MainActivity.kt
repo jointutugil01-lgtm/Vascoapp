@@ -14,8 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.crvg.newsapp.di.ClubNewsApplication
@@ -34,6 +32,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // A barra do app já pinta essa faixa; sem o véu cinza do sistema por cima.
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         val container = (application as ClubNewsApplication).container
         val viewModel = ViewModelProvider(this, MainViewModel.Factory(container))[MainViewModel::class.java]
         container.scheduler.ensureScheduled()
@@ -46,8 +46,6 @@ class MainActivity : ComponentActivity() {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
                 controller.isAppearanceLightStatusBars = !palette.isDark
                 controller.isAppearanceLightNavigationBars = !palette.isDark
-                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.navigationBars())
             }
             AppTheme(state.settings.themePreset) {
                 CompositionLocalProvider(LocalRemoteImages provides container.remoteImages) { AppNavHost(viewModel, state) }

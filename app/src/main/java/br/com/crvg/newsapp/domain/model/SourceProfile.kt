@@ -11,12 +11,14 @@ data class SourceProfile(
 )
 
 object SourceProfiles {
-    private data class Known(val handle: String, val pageUrl: String, val avatarPageUrl: String = pageUrl)
+    private data class Known(val pageUrl: String, val avatarPageUrl: String = pageUrl)
 
     private val sites = mapOf(
-        "ge-vasco" to Known("ge.globo.com", "https://ge.globo.com/futebol/times/vasco/", "https://ge.globo.com/"),
-        "netvasco" to Known("netvasco.com.br", "https://www.netvasco.com.br/"),
-        "espn-futebol" to Known("espn.com.br", "https://www.espn.com.br/")
+        "ge-vasco" to Known("https://ge.globo.com/futebol/times/vasco/", "https://ge.globo.com/"),
+        "netvasco" to Known("https://www.netvasco.com.br/"),
+        "espn-futebol" to Known("https://www.espn.com.br/"),
+        "gazeta-vasco" to Known("https://www.gazetaesportiva.com/times/vasco/", "https://www.gazetaesportiva.com/"),
+        "jogada10-vasco" to Known("https://jogada10.com.br/vasco/", "https://jogada10.com.br/")
     )
     private val channels = mapOf(
         "youtube-vascotv" to "@vascodagama2108",
@@ -27,14 +29,12 @@ object SourceProfiles {
         "youtube-cazetv" to "@CazeTV"
     )
 
-    fun of(sourceId: String?, sourceName: String, channelId: String?, outletUrl: String?): SourceProfile {
-        sites[sourceId]?.let { return SourceProfile(sourceId!!, sourceName, it.handle, it.pageUrl, it.avatarPageUrl) }
+    fun of(sourceId: String?, sourceName: String, channelId: String?): SourceProfile {
+        sites[sourceId]?.let { return SourceProfile(sourceId!!, sourceName, null, it.pageUrl, it.avatarPageUrl) }
         if (sourceId != null && channelId != null) {
             return SourceProfile(sourceId, sourceName, channels[sourceId],
                 "https://www.youtube.com/channel/$channelId", isYouTube = true)
         }
-        // Google Notícias só indica o caminho: o crédito é do veículo que publicou.
-        val domain = outletUrl?.substringAfter("://")?.substringBefore('/')?.removePrefix("www.")?.takeIf { it.isNotBlank() }
-        return SourceProfile("outlet:" + (domain ?: sourceName.lowercase()), sourceName, domain, outletUrl)
+        return SourceProfile("name:" + sourceName.lowercase(), sourceName, null, null)
     }
 }

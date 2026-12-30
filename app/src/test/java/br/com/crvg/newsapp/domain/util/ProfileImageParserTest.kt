@@ -25,14 +25,19 @@ class ProfileImageParserTest {
         assertNull(ProfileImageParser.siteIcon("<link rel=\"icon\" sizes=\"16x16\" href=\"/16.png\">", "https://site.test/"))
     }
 
-    @Test fun creditGoesToTheAuthorNotToTheAggregator() {
-        val outlet = SourceProfiles.of("google-vasco", "Lance!", null, "https://www.lance.com.br")
-        assertEquals("Lance!", outlet.name)
-        assertEquals("lance.com.br", outlet.handle)
-        assertEquals("https://www.lance.com.br", outlet.pageUrl)
-        val channel = SourceProfiles.of("youtube-pedrosa", "Canal do Pedrosa", "UC1", null)
+    @Test fun onlyChannelsShowAHandle() {
+        val site = SourceProfiles.of("ge-vasco", "ge · Vasco", null)
+        assertNull(site.handle)
+        assertEquals("https://ge.globo.com/futebol/times/vasco/", site.pageUrl)
+        val channel = SourceProfiles.of("youtube-pedrosa", "Canal do Pedrosa", "UC1")
         assertTrue(channel.isYouTube)
+        assertEquals("@Canaldopedrosa", channel.handle)
         assertEquals("https://www.youtube.com/channel/UC1", channel.pageUrl)
+    }
+
+    @Test fun photosWithAccentsAreKept() {
+        val url = "https://site.test/fotos/São Januário.jpg"
+        assertEquals(url, br.com.crvg.newsapp.domain.filter.ImageUrlFilter.filter(url))
     }
 
     @Test fun everyClubOnScreenHasACrestPage() {

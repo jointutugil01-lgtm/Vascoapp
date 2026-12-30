@@ -1,5 +1,6 @@
 package br.com.crvg.newsapp.domain.filter
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
 import java.util.Locale
 
@@ -22,7 +23,8 @@ object ImageUrlFilter {
 
     fun filter(value: String?): String? {
         val candidate = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+        // Nomes de arquivo com acento ou espaço são comuns e válidos; o OkHttp os codifica.
+        val uri = runCatching { URI(candidate) }.getOrNull() ?: candidate.toHttpUrlOrNull()?.toUri() ?: return null
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
         if (scheme != "http" && scheme != "https") return null
         val host = uri.host?.lowercase(Locale.ROOT) ?: return null

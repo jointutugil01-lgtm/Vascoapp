@@ -6,8 +6,8 @@ plugins {
 }
 
 // Único lugar onde a versão do app é definida. O nome do APK e o CI derivam daqui.
-val appVersionName = "4.7"
-val appVersionCode = 15
+val appVersionName = "4.8"
+val appVersionCode = 16
 
 // Assinatura fixa: sem ela, o Android recusa instalar uma versão por cima da outra.
 val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull?.takeIf(String::isNotBlank)
@@ -64,9 +64,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.compose.icons.extended)
-    implementation(libs.haze)
     implementation(libs.core.splashscreen)
-    implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.room.runtime)

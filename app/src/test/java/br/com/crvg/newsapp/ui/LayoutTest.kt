@@ -14,6 +14,9 @@ import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -22,12 +25,19 @@ import br.com.crvg.newsapp.data.local.DefaultMatches
 import br.com.crvg.newsapp.data.local.DefaultStandings
 import br.com.crvg.newsapp.data.local.StandingRow
 import br.com.crvg.newsapp.domain.model.AppSettings
+import br.com.crvg.newsapp.domain.model.NewsArticle
+import br.com.crvg.newsapp.domain.model.NewsCategory
+import br.com.crvg.newsapp.domain.model.ReliabilityBadge
+import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.FeedHeader
 import br.com.crvg.newsapp.ui.components.MatchCard
+import br.com.crvg.newsapp.ui.components.NewsCard
 import br.com.crvg.newsapp.ui.components.StandingsTable
+import br.com.crvg.newsapp.ui.navigation.ClubBottomBar
 import br.com.crvg.newsapp.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -107,4 +117,33 @@ class LayoutTest {
 
     @Test fun headerShowsWholeUpdateText() = checkHeader(1f)
     @Test fun headerSurvivesLargerSystemFont() = checkHeader(1.15f)
+
+    private fun article(video: Boolean = false) = NewsArticle(id = "1", title = "Vasco encaminha contratação", normalizedTitle = "", summary = "Resumo curto.",
+        fullContent = "Texto completo da matéria, bem maior que o resumo.", url = if (video) "https://www.youtube.com/watch?v=abcdefghijk" else "https://site.test/1",
+        normalizedUrl = "", sourceId = "gazeta-vasco", sourceName = "Gazeta Esportiva", sourceTier = SourceTier.TIER_2, category = NewsCategory.PROFISSIONAL,
+        reliability = ReliabilityBadge.NEUTRO, clickbaitScore = 0, publishedAt = 1_800_000_000_000L, fetchedAt = 0, isVideo = video)
+
+    @Test fun readMoreOpensTheStoryInTheFeed() {
+        var expandedCalls = 0
+        show { NewsCard(article(), false, false, { expandedCalls++ }, {}, {}, {}, {}) }
+        compose.onNodeWithText("Ler em Gazeta Esportiva").assertDoesNotExist()
+        compose.onNodeWithText("Ler mais").performClick()
+        compose.onNodeWithText("Texto completo da matéria, bem maior que o resumo.").assertExists()
+        compose.onNodeWithText("Ler em Gazeta Esportiva").assertExists()
+        compose.onNodeWithText("Ler menos").performClick()
+        compose.onNodeWithText("Resumo curto.").assertExists()
+        assertEquals(1, expandedCalls)
+    }
+
+    @Test fun videoPlaysInsteadOfLeavingTheApp() {
+        var played = 0
+        show { NewsCard(article(video = true), false, false, {}, { played++ }, {}, {}, {}) }
+        compose.onNodeWithContentDescription("Abrir vídeo").performClick()
+        assertEquals(1, played)
+    }
+
+    @Test fun bottomBarShowsLabels() {
+        show { ClubBottomBar(0) {} }
+        listOf("Notícias", "Jogos", "Ajustes").forEach { compose.onNodeWithText(it).assertExists() }
+    }
 }

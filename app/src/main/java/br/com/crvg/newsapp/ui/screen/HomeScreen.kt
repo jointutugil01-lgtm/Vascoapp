@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.util.TransferTracker
 import br.com.crvg.newsapp.ui.components.FeedHeader
+import br.com.crvg.newsapp.ui.components.PhotoRequest
+import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
 import br.com.crvg.newsapp.ui.components.FeedHeaderHeight
 import br.com.crvg.newsapp.ui.components.FeedLoadingSkeletons
 import br.com.crvg.newsapp.ui.components.NewsCard
@@ -34,7 +36,8 @@ fun HomeScreen(
     state: MainUiState,
     viewModel: MainViewModel,
     snackbar: SnackbarHostState,
-    onOpen: (String) -> Unit,
+    active: Boolean,
+    onOpenPhoto: (PhotoRequest) -> Unit,
     onOpenGames: () -> Unit
 ) {
     val palette = LocalClubPalette.current
@@ -42,6 +45,9 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showHeader by remember { mutableStateOf(true) }
+    // Um vídeo por vez; sair da aba encerra a reprodução.
+    var playingId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(active) { if (!active) playingId = null }
 
     LaunchedEffect(listState) {
         var previousPosition = 0
@@ -74,7 +80,11 @@ fun HomeScreen(
                     val transferStage = TransferTracker.classify(article.title + " " + article.summary)
                     NewsCard(
                         article = article,
-                        onClick = { onOpen(article.id) },
+                        loadingFullText = article.id in state.loadingArticles,
+                        playing = playingId == article.id,
+                        onExpand = { viewModel.expandArticle(article) },
+                        onPlay = { playingId = article.id },
+                        onOpenPhoto = onOpenPhoto,
                         onShareError = { viewModel.showMessage("Não há aplicativo disponível para compartilhar.") },
                         onHide = {
                             viewModel.dismissNews(article.id) {
@@ -100,7 +110,7 @@ fun HomeScreen(
 
         AnimatedVisibility(
             visible = listState.firstVisibleItemIndex > 1,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 82.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = floatingBarBottomPadding())
         ) {
             SmallFloatingActionButton(
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
