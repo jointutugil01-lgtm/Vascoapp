@@ -32,20 +32,26 @@ jobs:
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Guardar o Android usado nos testes de tela
-        uses: actions/cache@v4
+      - name: Procurar o Android dos testes de tela no cache
+        id: robolectric
+        uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: robolectric-14-i7
 
-      - name: Baixar o Android usado nos testes de tela
+      - name: Baixar o Android dos testes de tela
+        if: steps.robolectric.outputs.cache-hit != 'true'
         run: |
-          for attempt in 1 2 3 4 5; do
-            mvn -q -B dependency:get -Dtransitive=false \
-              -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7 && exit 0
-            echo "Tentativa $attempt falhou"; sleep $((attempt * 10))
-          done
-          exit 1
+          mvn -q -B dependency:get -Dtransitive=false \
+            -DremoteRepositories=https://maven-central.storage-download.googleapis.com/maven2/ \
+            -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7
+
+      - name: Guardar o Android dos testes de tela
+        if: steps.robolectric.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-14-i7
 
       - name: Preparar assinatura fixa
         env:
