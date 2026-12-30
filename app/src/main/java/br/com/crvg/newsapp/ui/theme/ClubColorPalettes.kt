@@ -13,7 +13,7 @@ data class ClubPalette(
 )
 
 /** Texto de leitura: abaixo do título em destaque, mas com contraste confortável. */
-val ClubPalette.textBody: Color get() = lerp(textSecondary, textPrimary, 0.7f)
+val ClubPalette.textBody: Color get() = lerp(textSecondary, textPrimary, 0.75f)
 
 object ClubColorPalettes {
     val ptbrRed = Color(0xFFC8102E)
