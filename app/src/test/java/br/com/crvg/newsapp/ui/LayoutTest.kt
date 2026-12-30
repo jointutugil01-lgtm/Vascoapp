@@ -59,7 +59,7 @@ class LayoutTest {
 
     /** hasVisualOverflow acusa textos inteiros neste ambiente; aqui vale o que foi de fato desenhado. */
     private fun isCut(text: TextLayoutResult): Boolean = text.multiParagraph.didExceedMaxLines ||
-        (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) > text.size.width + 1f }
+        (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
 
     @Test fun checkerDetectsCutText() {
         show { Column(Modifier.width(40.dp)) {
@@ -102,7 +102,7 @@ class LayoutTest {
         val match = DefaultMatches.all.first()
         val now = match.kickoffEpochMs - 86_400_000L * 14
         show(fontScale) { FeedHeader(match, AppSettings(lastSyncEpochMs = now - 59 * 60_000, lastSyncStatus = SyncStatus.PARTIAL), false, now) {} }
-        listOf("app-name", "sync-text", "pill-date").forEach { compose.onAllNodesWithTag(it).assertNotCut() }
+        listOf("app-name", "sync-text", "pill-date").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
     }
 
     @Test fun headerShowsWholeUpdateText() = checkHeader(1f)
