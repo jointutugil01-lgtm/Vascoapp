@@ -77,7 +77,7 @@ class GameFileTest {
         fun event(id: String, kickoff: Long) = MatchEvent(id, "Bangu", "Carioca", kickoff, updatedAt = 0, isHome = true)
         val kickoff = epoch("2099-01-13T21:30:00-03:00")
         matches.replaceAll(listOf(event("seed-antigo", kickoff), event("a", kickoff)))
-        matches.markPreMatchNotified("a")
+        assertTrue(matches.claimPreMatch("a"))
         matches.replaceAll(listOf(event("a", kickoff)))
         assertEquals(listOf("a"), dao.getAll().map { it.id })
         assertTrue(dao.getAll().single().notifiedPreMatch)

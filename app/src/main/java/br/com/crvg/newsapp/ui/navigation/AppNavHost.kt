@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.ui.components.BottomBarHeight
 import br.com.crvg.newsapp.ui.components.PhotoRequest
 import br.com.crvg.newsapp.ui.components.PhotoViewer
@@ -70,6 +71,15 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
     val snackbar = remember { SnackbarHostState() }
     var photo by remember { mutableStateOf<PhotoRequest?>(null) }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage(it) } }
+    // Toque em um aviso: os de jogo param aqui; os de notícia seguem para a tela de notícias, que rola até ela.
+    val request by viewModel.openRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(request) {
+        when (val target = request) {
+            is OpenRequest.Article -> { photo = null; pager.scrollToPage(0) }
+            OpenRequest.Games -> { photo = null; pager.scrollToPage(1); viewModel.openRequestDone(target!!) }
+            null -> Unit
+        }
+    }
     BackHandler(enabled = pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
     Box(Modifier.fillMaxSize()) {
         Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), snackbarHost = {

@@ -8,11 +8,15 @@ object ReliabilityResolver {
         "estaria", "pode fechar", "no radar", "de olho", "segundo jornalista"
     )
     private val unconfirmedTransferStems = listOf("sond", "negoci", "propost", "interess", "procur")
+    /** Começam igual, mas não falam de contratação. */
+    private val unrelatedStems = listOf("interessante", "procurador", "proposital")
 
     fun containsUnconfirmedTransferCue(title: String, body: String = ""): Boolean {
         val normalized = TextNormalizer.normalize("$title $body")
         val hasPhrase = unconfirmedTransferPhrases.any { TextNormalizer.containsPhrase(normalized, it) }
-        val hasStem = normalized.split(' ').any { token -> unconfirmedTransferStems.any { stem -> token.startsWith(stem) } }
+        val hasStem = normalized.split(' ').any { token ->
+            unconfirmedTransferStems.any(token::startsWith) && unrelatedStems.none(token::startsWith)
+        }
         return hasPhrase || hasStem
     }
 

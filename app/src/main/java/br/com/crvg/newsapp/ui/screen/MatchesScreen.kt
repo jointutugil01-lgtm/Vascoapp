@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.data.local.CompetitionTable
 import br.com.crvg.newsapp.data.local.GameFile
 import br.com.crvg.newsapp.domain.model.MatchEvent
-import br.com.crvg.newsapp.domain.util.BroadcastExtractor
 import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.StandingsTable
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
@@ -87,7 +86,7 @@ fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>) {
 @Composable
 private fun GameCard(match: MatchEvent, state: MainUiState, finished: Boolean) =
     // Com a bola rolando o jogo já saiu de "Próximos", mas ainda não está encerrado.
-    MatchCard(BroadcastExtractor.forMatch(match, state.articles), Modifier.padding(horizontal = 16.dp),
+    MatchCard(match, Modifier.padding(horizontal = 16.dp),
         finished && (match.scoreSummary != null || match.estimatedEndEpochMs < state.now), state.now)
 
 @Composable

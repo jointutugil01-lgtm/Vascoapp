@@ -42,7 +42,8 @@ fun NewsCard(
     onOpenPhoto: (PhotoRequest) -> Unit,
     onShareError: () -> Unit,
     onHide: () -> Unit,
-    transferStatus: String? = null
+    transferStatus: String? = null,
+    startExpanded: Boolean = false
 ) {
     val palette = LocalClubPalette.current
     val context = LocalContext.current
@@ -61,6 +62,7 @@ fun NewsCard(
         if (expanded) onExpand() else scope.launch { top.bringIntoView() }
         Unit
     }
+    LaunchedEffect(startExpanded) { if (startExpanded && !expanded && !article.isVideo) toggle() }
 
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(top)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -81,7 +83,7 @@ fun NewsCard(
                 if (expanded && loadingFullText) Text("Buscando o texto completo…", Modifier.padding(top = 8.dp), color = palette.textSecondary,
                     style = MaterialTheme.typography.bodySmall)
             }
-            if (expanded && !article.isVideo) Row(Modifier.padding(top = 4.dp).heightIn(min = 40.dp).clickable(onClick = openSource),
+            if (expanded && !article.isVideo) Row(Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clickable(onClick = openSource),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Ler em ${article.sourceName}", Modifier.weight(1f, fill = false), color = palette.accent,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -99,16 +101,16 @@ fun NewsCard(
                     imageUrl != null -> onOpenPhoto(PhotoRequest(imageUrl, "Imagem da matéria: ${article.title}", photoBounds, share))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(article.category.label(), color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                 if (article.sourceCount >= 2) Text("Em ${article.sourceCount} fontes", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                 if (article.reliability == ReliabilityBadge.OFICIAL || article.reliability == ReliabilityBadge.RUMOR) ReliabilityLabel(article.reliability)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = share, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = share, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Share, "Compartilhar", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                 }
                 Box {
-                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.MoreVert, "Mais opções", tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

@@ -38,10 +38,10 @@ class RssFetcher(private val client: OkHttpClient) {
                 val base = response.request.url
                 val now = System.currentTimeMillis()
                 val isYouTube = source.rssUrl.contains("youtube.com/feeds/videos.xml", true)
-                FeedFetchResult.Success(source, parseXml(body.string(), base.toString(), now, isYouTube))
+                FeedFetchResult.Success(source, parseXml(decodeXml(body.readAtMost(), body.contentType()?.charset()), base.toString(), now, isYouTube))
             }
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { FeedFetchResult.Failure(source, e.message?.take(200) ?: "Falha ao consultar fonte") }
+        catch (e: Exception) { FeedFetchResult.Failure(source, failureReason(e)) }
     }
     internal fun parseXml(xml: String, base: String, now: Long, isVideo: Boolean): List<RssItem> {
         val doc = Jsoup.parse(xml, base, Parser.xmlParser())

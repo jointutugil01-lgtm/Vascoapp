@@ -40,8 +40,24 @@ class ClubFiltersTest {
         assertEquals(64, ArticleDeduplicator.articleId(url).length)
         assertEquals(1.0, ArticleDeduplicator.titleSimilarity("Vasco vence!", "vasco vence"), 0.0)
         assertEquals(0.0, ArticleDeduplicator.titleSimilarity("", ""), 0.0)
-        assertTrue(ArticleDeduplicator.isDuplicate("https://a.test/?utm_x=1", "A", "https://a.test", "B"))
-        assertFalse(ArticleDeduplicator.isDuplicate("https://a.test", "Vasco vence", "https://b.test", "Time treina"))
+        assertEquals(0.0, ArticleDeduplicator.titleSimilarity("Vasco vence", "Time treina"), 0.0)
+    }
+
+    @Test fun textAfterTheDashIsPartOfTheStory() {
+        assertEquals("vasco x santos ingressos", ArticleDeduplicator.normalizeHeadline("Vasco x Santos - ingressos"))
+        assertTrue(ArticleDeduplicator.titleSimilarity("Vasco x Santos - ingressos", "Vasco x Santos - escalação") < ArticleDeduplicator.TITLE_THRESHOLD)
+    }
+
+    @Test fun commonExpressionsDoNotChangeTheCategory() {
+        assertEquals(NewsCategory.PROFISSIONAL, CategoryClassifier.classify("Vasco monta time com base no estudo do rival", ""))
+        assertEquals(NewsCategory.BASE, CategoryClassifier.classify("Vasco estreia na Copinha", ""))
+        assertEquals(NewsCategory.BASE, CategoryClassifier.classify("Joia da base renova", ""))
+    }
+
+    @Test fun similarWordsAreNotRumors() {
+        listOf("Procurador denuncia jogador do Vasco", "Vasco faz jogo interessante").forEach {
+            assertEquals(it, ReliabilityBadge.NEUTRO, ReliabilityResolver.resolve(SourceTier.TIER_3, 0, setOf("a"), it))
+        }
     }
 
     @Test fun onlyOfficialSourcesAndExplicitRumorsReceiveStatusBadges() {

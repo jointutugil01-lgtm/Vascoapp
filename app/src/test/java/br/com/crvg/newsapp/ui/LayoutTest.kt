@@ -129,6 +129,25 @@ class LayoutTest {
 
     @Test fun headerShowsWholeUpdateText() = checkHeader(1f)
     @Test fun headerSurvivesLargerSystemFont() = checkHeader(1.15f)
+    @Test fun headerSurvivesLargestCommonFont() = checkHeader(1.3f)
+
+    @Test fun matchCardSurvivesLargerFontAndLongPhase() {
+        val match = games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(competition = "Copa do Brasil • Quartas, Vasco 4 a 2 nos pênaltis")
+        show(1.3f) { MatchCard(match, now = match.kickoffEpochMs - 86_400_000L * 3) }
+        listOf("match-phase", "match-time", "match-day", "team-name").forEach { compose.onAllNodesWithTag(it).assertNotCut() }
+    }
+
+    @Test fun narrowTableShowsThatThereAreMoreColumns() {
+        show { StandingsTable(games.tables.first().groups.first().rows) }
+        compose.onNodeWithTag("more-columns", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun storyFromANotificationArrivesOpen() {
+        var expandedCalls = 0
+        show { NewsCard(article(), false, false, { expandedCalls++ }, {}, {}, {}, {}, startExpanded = true) }
+        compose.onNodeWithText("Ler em Gazeta Esportiva").assertExists()
+        assertEquals(1, expandedCalls)
+    }
 
     private fun article(video: Boolean = false) = NewsArticle(id = "1", title = "Vasco encaminha contratação", normalizedTitle = "", summary = "Resumo curto.",
         fullContent = "Texto completo da matéria, bem maior que o resumo.", url = if (video) "https://www.youtube.com/watch?v=abcdefghijk" else "https://site.test/1",

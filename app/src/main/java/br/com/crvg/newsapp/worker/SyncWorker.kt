@@ -6,9 +6,9 @@ import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
+import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.data.remote.FeedFetchResult
-import br.com.crvg.newsapp.domain.filter.QuietHoursPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -65,84 +65,59 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         val fetchedAt = System.currentTimeMillis()
         results.forEach { result ->
-            val failure = result as? FeedFetchResult.Failure
-            container.sources.recordFetch(result.source.id, fetchedAt, result is FeedFetchResult.Success, failure?.reason)
+            container.sources.recordFetch(result.source, fetchedAt, result is FeedFetchResult.Success, (result as? FeedFetchResult.Failure)?.reason)
         }
-        val successes = results.filterIsInstance<FeedFetchResult.Success>()
-        val failures = results.filterIsInstance<FeedFetchResult.Failure>()
-        val sourceHealth = container.sources.enabled()
         val existing = container.news.recentSince(fetchedAt - TimeUnit.DAYS.toMillis(7))
-        val existingSourceIds = container.news.sourceIds(existing.map { it.id })
-        val prepared = withContext(Dispatchers.Default) { container.processor.prepare(successes, existing, settings.mutedKeywords, fetchedAt, existingSourceIds) }
-        prepared.reliabilityUpdates.forEach { (id, badge) -> container.news.updateReliability(id, badge) }
-        prepared.imageUpdates.forEach { (id, imageUrl) -> container.news.updateImageUrl(id, imageUrl) }
-        val newArticleIds = prepared.newArticles.map { it.id }.toSet()
-        prepared.sourceCoverage.filterKeys { it !in newArticleIds }.forEach { (id, sourceIds) -> container.news.addSourceAssociations(id, sourceIds, fetchedAt) }
-        val inserted = mutableListOf<br.com.crvg.newsapp.domain.model.NewsArticle>()
-        prepared.newArticles.forEach { article ->
-            if (container.news.insertNew(article)) {
-                inserted.add(article)
-                container.news.addSourceAssociations(article.id, prepared.sourceCoverage[article.id].orEmpty(), fetchedAt)
-            }
+        val knownSources = container.news.sourceIds(existing.map { it.id })
+        val prepared = withContext(Dispatchers.Default) {
+            container.processor.prepare(results.filterIsInstance<FeedFetchResult.Success>(), existing, settings.mutedKeywords, fetchedAt, knownSources)
         }
-        val paused = sourceHealth.filter { it.lastFetchOk == false }
-        val status = when { allSources.isEmpty() || successes.isEmpty() -> SyncStatus.FAILED; failures.isNotEmpty() || paused.isNotEmpty() -> SyncStatus.PARTIAL; else -> SyncStatus.SUCCESS }
+        val inserted = container.news.save(prepared, fetchedAt)
+        recordStatus(results, fetchedAt)
+
+        // Na primeira vez tudo é novo e a pessoa está com o app aberto: não há o que avisar.
+        if (settings.lastSyncEpochMs > 0) {
+            container.newsAlerts.dispatch(NewsAlertDispatcher.candidates(inserted, existing, knownSources, prepared), System.currentTimeMillis())
+        }
+        downloadMissingContent(inserted)
+    }
+
+    private suspend fun recordStatus(results: List<FeedFetchResult>, now: Long) {
+        val failures = results.filterIsInstance<FeedFetchResult.Failure>()
+        val paused = container.sources.enabled().count { it.lastFetchOk == false }
+        val status = when {
+            failures.size == results.size -> SyncStatus.FAILED
+            paused > 0 -> SyncStatus.PARTIAL
+            else -> SyncStatus.SUCCESS
+        }
         val error = when {
-            allSources.isEmpty() -> "Nenhuma fonte RSS ativa."
             failures.isNotEmpty() -> failures.joinToString("; ") { it.source.name + ": " + it.reason }.take(500)
-            paused.isNotEmpty() -> "${paused.size} fonte(s) em pausa temporária após falhas."
+            paused > 0 -> "$paused fonte(s) em pausa temporária após falhas."
             else -> null
         }
-        container.settings.recordSync(fetchedAt, status, error)
+        container.settings.recordSync(now, status, error)
+    }
 
-        val now = System.currentTimeMillis()
-        val currentSettings = container.settings.get()
-        val dayKey = NewsNotificationThrottle.dayKey(now)
-        val quiet = QuietHoursPolicy.isQuiet(now, currentSettings.quietHoursEnabled, currentSettings.quietStartMinute, currentSettings.quietEndMinute)
-        val eligible = if (quiet) emptyList() else inserted.filter { it.category in currentSettings.notifyCategories &&
-            !container.mutedFilter.isBlocked(it.title, it.summary, currentSettings.mutedKeywords) }
-        val preferences = applicationContext.getSharedPreferences(NOTIFICATION_HISTORY, Context.MODE_PRIVATE)
-        val history = preferences.getString(HISTORY_KEY, "").orEmpty().lineSequence().mapNotNull { line ->
-            val parts = line.split('\t', limit = 2)
-            if (parts.size != 2) null else parts[0].toLongOrNull()?.let { NotifiedTopic(parts[1], it) }
-        }.filter { now - it.notifiedAt in 0..NewsNotificationThrottle.CLUSTER_WINDOW_MS }.toList()
-        val decision = NewsNotificationThrottle.select(eligible, now, currentSettings.lastNewsNotifiedAt,
-            if (currentSettings.newsNotificationDayKey == dayKey) currentSettings.newsNotificationDayCount else 0,
-            currentSettings.lastNewsNotifiedTitle, currentSettings.lastNewsClusterNotifiedAt, history,
-            prepared.sourceCoverage.mapValues { (_, sources) -> sources.size.coerceAtLeast(1) })
-        decision.article?.let { article ->
-            if (container.notifications.notifyNews(article, currentSettings, now)) {
-                container.settings.recordNewsNotification(now, article.normalizedTitle, dayKey)
-                val updated = (history + NotifiedTopic(article.normalizedTitle, now)).takeLast(20)
-                preferences.edit().putString(HISTORY_KEY, updated.joinToString("\n") { "${it.notifiedAt}\t${it.normalizedTitle}" }).apply()
-            }
-        }
-
-        val upcoming = container.matches.inWindow(now, now + AdaptiveSyncScheduler.PRE_WINDOW_MS)
-        for (event in upcoming) if (!event.notifiedPreMatch &&
-            now in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) container.matchAlerts.dispatch(event)
-
-        // Toda notícia recente sem foto passa pela página original; as novas também ganham o texto completo.
-        val withoutPhoto = container.news.recentSince(now - TimeUnit.DAYS.toMillis(3))
+    /** Toda notícia do último dia sem foto passa pela página original; as novas também ganham o texto completo. */
+    private suspend fun downloadMissingContent(inserted: List<NewsArticle>) {
+        val withoutPhoto = container.news.recentSince(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1))
             .filter { !it.isVideo && it.fullContent == null && ArticleMediaUrl.resolve(it) == null }.take(MAX_PHOTO_LOOKUPS)
         val pending = (withoutPhoto + inserted.filter { !it.isVideo }.take(10)).distinctBy { it.id }
-        val extractionLimit = Semaphore(3)
+        val limit = Semaphore(3)
         coroutineScope {
             pending.map { article -> async {
-                extractionLimit.withPermit {
+                limit.withPermit {
                     try { container.news.fetchAndCacheArticleContent(article.id) }
                     catch (e: CancellationException) { throw e } catch (_: Exception) { }
                 }
             } }.awaitAll()
         }
-        container.database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(14))
     }
+
     companion object {
         const val KEY_FORCE = "force_source_retry"
         private const val TAG = "SyncWorker"
         private const val MAX_PHOTO_LOOKUPS = 25
         private val syncMutex = Mutex()
-        private const val NOTIFICATION_HISTORY = "news_notification_history"
-        private const val HISTORY_KEY = "notified_topics"
     }
 }

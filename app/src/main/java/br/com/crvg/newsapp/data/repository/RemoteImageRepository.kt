@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import br.com.crvg.newsapp.BuildConfig
 import br.com.crvg.newsapp.data.local.DefaultSources
+import br.com.crvg.newsapp.data.remote.readAtMost
 import br.com.crvg.newsapp.domain.filter.TextNormalizer
 import br.com.crvg.newsapp.domain.model.SourceProfile
 import br.com.crvg.newsapp.domain.model.SourceProfiles
@@ -90,9 +91,7 @@ class RemoteImageRepository(context: Context, private val client: OkHttpClient) 
         val request = Request.Builder().url(url).apply { userAgent?.let { header("User-Agent", it) } }.build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val source = response.body?.source() ?: throw IOException("resposta vazia")
-            source.request(MAX_PAGE_BYTES)
-            source.buffer.readString(minOf(source.buffer.size, MAX_PAGE_BYTES), Charsets.UTF_8)
+            (response.body ?: throw IOException("resposta vazia")).readAtMost().toString(Charsets.UTF_8)
         }
     }
 
@@ -101,7 +100,6 @@ class RemoteImageRepository(context: Context, private val client: OkHttpClient) 
 
     private companion object {
         const val TAG = "RemoteImages"
-        const val MAX_PAGE_BYTES = 4L * 1024 * 1024
         val REFRESH_MS = TimeUnit.DAYS.toMillis(7)
         val RETRY_MS = TimeUnit.MINUTES.toMillis(15)
         val APP_USER_AGENT = "ColinaNews/${BuildConfig.VERSION_NAME} (https://github.com/jointutugil01-lgtm/Vascoapp)"

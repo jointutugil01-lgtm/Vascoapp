@@ -10,10 +10,14 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.util.TransferTracker
 import br.com.crvg.newsapp.ui.components.FeedHeader
@@ -26,7 +30,7 @@ import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -44,6 +48,9 @@ fun HomeScreen(
     val syncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    // Com letra grande no Android o topo fica mais alto; a lista começa sempre depois dele.
+    var headerPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
     var showHeader by remember { mutableStateOf(true) }
     // Um vídeo por vez; sair da aba ou rolar para longe encerra, e voltar mostra a capa de novo.
     var playingId by remember { mutableStateOf<String?>(null) }
@@ -51,6 +58,19 @@ fun HomeScreen(
     LaunchedEffect(listState) {
         snapshotFlow { playingId?.let { id -> listState.layoutInfo.visibleItemsInfo.any { it.key == id } } }
             .collect { visible -> if (visible == false) playingId = null }
+    }
+
+    // Veio de um aviso: mostra a notícia já aberta, logo abaixo do topo.
+    val request by viewModel.openRequest.collectAsStateWithLifecycle()
+    var openedId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(request, state.articles) {
+        val target = request as? OpenRequest.Article ?: return@LaunchedEffect
+        val index = state.articles.indexOfFirst { it.id == target.id }
+        if (index >= 0) {
+            openedId = target.id
+            listState.scrollToItem(index + 1, -maxOf(headerPx, with(density) { FeedHeaderHeight.roundToPx() }))
+        } else delay(5_000) // A lista pode estar chegando; se a notícia já saiu do feed, desiste.
+        viewModel.openRequestDone(target)
     }
 
     LaunchedEffect(listState) {
@@ -70,7 +90,7 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = screenContentPadding().calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                item(key = "header_space") { Spacer(Modifier.height(FeedHeaderHeight + 1.dp)) }
+                item(key = "header_space") { Spacer(Modifier.height(maxOf(FeedHeaderHeight + 1.dp, with(density) { headerPx.toDp() }))) }
                 if (state.articles.isEmpty()) {
                     if (syncing) item { FeedLoadingSkeletons() }
                     else item {
@@ -81,11 +101,12 @@ fun HomeScreen(
                     }
                 }
                 items(state.articles, key = { it.id }) { article ->
-                    val transferStage = TransferTracker.classify(article.title + " " + article.summary)
+                    val transferStage = remember(article.title, article.summary) { TransferTracker.classify(article.title + " " + article.summary) }
                     NewsCard(
                         article = article,
                         loadingFullText = article.id in state.loadingArticles,
                         playing = playingId == article.id,
+                        startExpanded = openedId == article.id,
                         onExpand = { viewModel.expandArticle(article) },
                         onPlay = { playingId = article.id },
                         onOpenPhoto = onOpenPhoto,
@@ -109,7 +130,7 @@ fun HomeScreen(
         }
 
         AnimatedVisibility(showHeader, Modifier.align(Alignment.TopCenter)) {
-            FeedHeader(state.heroMatch, state.settings, syncing, state.now, onOpenGames)
+            Box(Modifier.onSizeChanged { headerPx = it.height }) { FeedHeader(state.heroMatch, state.settings, syncing, state.now, onOpenGames) }
         }
 
         AnimatedVisibility(

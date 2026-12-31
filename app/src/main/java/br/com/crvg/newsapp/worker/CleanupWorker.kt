@@ -23,12 +23,11 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 database.newsArticleDao().deleteExpired(now - TimeUnit.DAYS.toMillis(14))
                 database.matchEventDao().deleteExpired(now - MatchRepository.RESULT_WAIT_MS)
             }
-            container.cache.invalidate()
             try { database.openHelper.writableDatabase.execSQL("VACUUM") }
             catch (_: SQLiteException) { }
             catch (_: IllegalStateException) { }
             Result.success()
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { container.cache.invalidate(); Result.retry() }
+        catch (_: Exception) { Result.retry() }
     }
 }

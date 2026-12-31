@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +18,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.crvg.newsapp.di.ClubNewsApplication
+import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.ui.components.LocalRemoteImages
 import br.com.crvg.newsapp.ui.navigation.AppNavHost
 import br.com.crvg.newsapp.ui.theme.AppTheme
@@ -28,6 +30,8 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { }
 
+    private lateinit var viewModel: MainViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -35,9 +39,11 @@ class MainActivity : ComponentActivity() {
         // A barra do app já pinta essa faixa; sem o véu cinza do sistema por cima.
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         val container = (application as ClubNewsApplication).container
-        val viewModel = ViewModelProvider(this, MainViewModel.Factory(container))[MainViewModel::class.java]
-        container.scheduler.ensureScheduled()
-        container.scheduler.scheduleDailyCleanup()
+        viewModel = ViewModelProvider(this, MainViewModel.Factory(container))[MainViewModel::class.java]
+        // Só um toque novo conta: recriar a tela ou voltar pelos recentes não reabre a notícia do aviso.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            OpenRequest.of(intent.data)?.let(viewModel::open)
+        }
         requestNotificationsIfNeeded()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -51,6 +57,16 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalRemoteImages provides container.remoteImages) { AppNavHost(viewModel, state) }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.refreshIfStale()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        OpenRequest.of(intent.data)?.let(viewModel::open)
     }
 
     private fun requestNotificationsIfNeeded() {

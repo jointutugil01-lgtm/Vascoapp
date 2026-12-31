@@ -19,6 +19,7 @@ import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.SyncMode
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class AdaptiveSyncScheduler(
@@ -52,10 +53,17 @@ class AdaptiveSyncScheduler(
     fun observeSyncRunning(): Flow<Boolean> = workManager.getWorkInfosByTagFlow(SYNC_TAG)
         .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
-    fun triggerImmediateSync() {
+    fun triggerImmediateSync(force: Boolean = true) {
         workManager.cancelUniqueWork(LANE_A)
         workManager.cancelUniqueWork(LANE_B)
-        enqueue(IMMEDIATE, 0, ExistingWorkPolicy.REPLACE, force = true)
+        enqueue(IMMEDIATE, 0, ExistingWorkPolicy.REPLACE, force)
+    }
+
+    /** Ao abrir o app, notícias com mais de meia hora são atualizadas sem precisar puxar a tela. */
+    suspend fun syncIfStale(lastSync: Long, now: Long = System.currentTimeMillis()): Boolean {
+        if (now - lastSync in 0 until STALE_MS || observeSyncRunning().first()) return false
+        triggerImmediateSync(force = false)
+        return true
     }
 
     fun ensureScheduled() {
@@ -99,6 +107,7 @@ class AdaptiveSyncScheduler(
         private const val IMMEDIATE = "club-sync-immediate"
         private const val SYNC_TAG = "club-sync"
         private const val CLEANUP = "club-cleanup"
+        private const val STALE_MS = 30 * 60 * 1000L
         const val PRE_WINDOW_MS = 60 * 60 * 1000L
         const val POST_WINDOW_MS = 120 * 60 * 1000L
 

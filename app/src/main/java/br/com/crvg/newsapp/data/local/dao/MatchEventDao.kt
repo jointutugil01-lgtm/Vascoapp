@@ -15,9 +15,6 @@ interface MatchEventDao {
     @Query("SELECT * FROM match_events WHERE kickoffEpochMs > :earliest ORDER BY kickoffEpochMs ASC LIMIT 1")
     fun observeHero(earliest: Long): Flow<MatchEventEntity?>
 
-    @Query("SELECT * FROM match_events WHERE kickoffEpochMs >= :now ORDER BY kickoffEpochMs ASC LIMIT 1")
-    fun observeNext(now: Long): Flow<MatchEventEntity?>
-
     @Query("SELECT * FROM match_events WHERE kickoffEpochMs < :now ORDER BY kickoffEpochMs DESC LIMIT :limit")
     fun observeRecentResults(now: Long, limit: Int): Flow<List<MatchEventEntity>>
 
@@ -53,9 +50,6 @@ interface MatchEventDao {
             event.copy(notifiedPreMatch = old != null && old.notifiedPreMatch && old.kickoffEpochMs == event.kickoffEpochMs)
         }.filter { it != existing[it.id] })
     }
-
-    @Query("UPDATE match_events SET notifiedPreMatch = 1 WHERE id = :id")
-    suspend fun markPreMatchNotified(id: String): Int
 
     @Query("DELETE FROM match_events WHERE estimatedEndEpochMs < :cutoff AND scoreSummary IS NULL")
     suspend fun deleteExpired(cutoff: Long): Int

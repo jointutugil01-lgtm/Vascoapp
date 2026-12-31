@@ -35,8 +35,8 @@ fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolea
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.surface, border = BorderStroke(1.dp, p.border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(listOfNotNull(match.competition.replace("•", "·"), DecisiveDay.label(match)).joinToString(" · "), Modifier.weight(1f),
-                    color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(match.competition.replace("•", "·"), DecisiveDay.label(match)).joinToString(" · "), Modifier.weight(1f).testTag("match-phase"),
+                    color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (status != null) Text(status, color = if (live) p.accent else p.textSecondary,
                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }

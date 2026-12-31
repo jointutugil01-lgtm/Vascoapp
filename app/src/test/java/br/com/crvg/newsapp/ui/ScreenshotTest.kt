@@ -21,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import br.com.crvg.newsapp.data.local.GameFile
 import br.com.crvg.newsapp.di.AppContainer
 import br.com.crvg.newsapp.domain.model.AppSettings
@@ -41,6 +43,7 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +58,9 @@ import java.io.File
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h780dp-xhdpi")
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
+
+    @Before fun startWorkManager() = WorkManager.initialize(ApplicationProvider.getApplicationContext(), Configuration.Builder().build())
+
     private lateinit var root: View
 
     private val games = GameFile.parse(File("../dados/jogos.json").readText())

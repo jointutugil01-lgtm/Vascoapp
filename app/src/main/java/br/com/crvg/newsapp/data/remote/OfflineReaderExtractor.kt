@@ -13,8 +13,6 @@ import org.jsoup.nodes.Element
 data class ExtractedArticle(val content: String?, val imageUrl: String?)
 
 class OfflineReaderExtractor(private val client: OkHttpClient) {
-    suspend fun extract(url: String): String? = extractArticle(url).content
-
     suspend fun extractArticle(url: String): ExtractedArticle = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder().url(url).header("User-Agent", RssFetcher.BROWSER_USER_AGENT)
@@ -23,7 +21,7 @@ class OfflineReaderExtractor(private val client: OkHttpClient) {
                 if (!response.isSuccessful) return@use ExtractedArticle(null, null)
                 val body = response.body ?: return@use ExtractedArticle(null, null)
                 val resolvedPageUrl = response.request.url.toString()
-                val doc = Jsoup.parse(body.byteStream(), null, resolvedPageUrl)
+                val doc = Jsoup.parse(body.readAtMost().inputStream(), body.contentType()?.charset()?.name(), resolvedPageUrl)
                 val canonicalUrl = doc.selectFirst("link[rel=canonical][href]")?.absUrl("href")
                     ?.takeIf(String::isNotBlank)
                 val googleRedirect = ImageUrlFilter.isGoogleNewsUrl(url)

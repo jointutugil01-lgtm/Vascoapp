@@ -157,10 +157,12 @@ abstract class ClubNewsDatabase : RoomDatabase() {
         }
         @Volatile private var instance: ClubNewsDatabase? = null
         fun getInstance(context: Context): ClubNewsDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, ClubNewsDatabase::class.java, "club_news.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
-                .addCallback(SeedCallback()).build().also { instance = it }
+            instance ?: build(context.applicationContext, "club_news.db").also { instance = it }
         }
+        internal fun build(context: Context, name: String): ClubNewsDatabase =
+            Room.databaseBuilder(context, ClubNewsDatabase::class.java, name)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addCallback(SeedCallback()).build()
     }
 
     private class SeedCallback : Callback() {
@@ -169,17 +171,15 @@ abstract class ClubNewsDatabase : RoomDatabase() {
             super.onOpen(db)
             db.beginTransaction()
             try {
-                db.execSQL("DELETE FROM news_sources WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge'")
                 // O Google Notícias não informa a foto nem o endereço da matéria: foi trocado por sites diretos.
                 db.execSQL("DELETE FROM news_articles WHERE sourceId = 'google-vasco' OR url LIKE 'https://news.google.com/%'")
-                db.execSQL("DELETE FROM news_sources WHERE id = 'google-vasco'")
+                // A lista de fontes é a do código: uma fonte retirada ou com endereço novo muda junto com o app.
+                db.execSQL("DELETE FROM news_sources WHERE id NOT IN (${DefaultSources.all.joinToString { "'${it.id}'" }})")
                 DefaultSources.all.forEach { s ->
                     db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
                         arrayOf(s.id, s.name, s.rssUrl, s.tier.name))
-                    db.execSQL("UPDATE news_sources SET name = ?, tier = ? WHERE id = ?", arrayOf(s.name, s.tier.name, s.id))
+                    db.execSQL("UPDATE news_sources SET name = ?, rssUrl = ?, tier = ? WHERE id = ?", arrayOf(s.name, s.rssUrl, s.tier.name, s.id))
                 }
-                db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'ge-vasco'",
-                    arrayOf(DefaultSources.all.first { it.id == "ge-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId = 'ge-vasco'")
                 db.execSQL("UPDATE app_settings SET mutedKeywords = ? WHERE id = 1", arrayOf("[\"bet\",\"betano\",\"apostas\",\"cassino\"]"))
                 cleanArticles(db)

@@ -1,5 +1,6 @@
 package br.com.crvg.newsapp.ui.vm
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,15 +10,16 @@ import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.NewsSource
+import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.domain.util.NewsFeedRanking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -101,8 +103,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun restoreNews(id: String) = action { container.news.restoreNews(id) }
 
-    fun getUnreadSince(epochMs: Long): Flow<List<NewsArticle>> = container.news.getUnreadSince(epochMs)
-
     fun setTheme(preset: ThemePreset) = action { container.settings.setThemePreset(preset) }
     fun setNotification(category: NewsCategory, enabled: Boolean) =
         action { container.settings.setCategoryNotification(category, enabled) }
@@ -111,9 +111,31 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun setQuietStart(minute: Int) = action { container.settings.setQuietStart(minute) }
     fun setQuietEnd(minute: Int) = action { container.settings.setQuietEnd(minute) }
     fun setSourceEnabled(id: String, enabled: Boolean) = action { container.sources.setEnabled(id, enabled) }
-    fun syncNow() = container.scheduler.triggerImmediateSync()
 
-    fun clearCache() = action({ messages.value = "Cache local limpo." }) { container.news.clearCache() }
+    /** Puxar a tela sem internet não pode parecer que nada aconteceu. */
+    fun syncNow() {
+        if (!container.isOnline()) messages.value = "Sem internet. As notícias salvas continuam aqui."
+        container.scheduler.triggerImmediateSync()
+    }
+
+    /** Chamado ao abrir o app ou voltar para ele. A sincronização de notícias também baixa os jogos. */
+    fun refreshIfStale() {
+        viewModelScope.launch {
+            try {
+                if (container.scheduler.syncIfStale(container.settings.get().lastSyncEpochMs)) return@launch
+                if (container.games.refresh()) container.matchAlarms.scheduleUpcoming()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("MainViewModel", "Falha ao atualizar ao abrir", e)
+            }
+        }
+    }
+
+    private val _openRequest = MutableStateFlow<OpenRequest?>(null)
+    val openRequest = _openRequest.asStateFlow()
+    fun open(request: OpenRequest) { _openRequest.value = request }
+    fun openRequestDone(request: OpenRequest) { _openRequest.compareAndSet(request, null) }
 
     fun showMessage(message: String) { messages.value = message }
 
