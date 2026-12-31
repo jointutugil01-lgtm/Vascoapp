@@ -22,7 +22,7 @@ fun ReliabilityLabel(badge: ReliabilityBadge) {
         ReliabilityBadge.CONFIRMADO, ReliabilityBadge.SETORISTA, ReliabilityBadge.NEUTRO -> palette.textSecondary
         ReliabilityBadge.RUMOR -> palette.rumor
     }
-    Surface(shape = CircleShape, color = color.copy(alpha = 0.12f)) {
+    Surface(shape = CircleShape, color = color.copy(alpha = 0.10f)) {
         Text(
             text = badge.name,
             color = color,

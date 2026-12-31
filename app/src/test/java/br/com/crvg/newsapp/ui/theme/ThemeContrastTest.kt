@@ -16,7 +16,7 @@ class ThemeContrastTest {
 
     @Test fun smallTextIsReadableInEveryTheme() = ThemePreset.entries.forEach { preset ->
         val p = ClubColorPalettes.forPreset(preset)
-        fun badge(color: Color) = color.copy(alpha = 0.12f).compositeOver(p.bg)
+        fun badge(color: Color) = color.copy(alpha = 0.10f).compositeOver(p.bg)
         mapOf(
             "título" to (p.textPrimary to p.bg), "texto" to (p.textBody to p.bg), "secundário" to (p.textSecondary to p.bg),
             "secundário no topo" to (p.textSecondary to p.surfaceElevated), "destaque" to (p.accent to p.bg),

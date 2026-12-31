@@ -42,7 +42,7 @@ object ClubColorPalettes {
     val thirdKit = ClubPalette(
         bg = Color(0xFFFBF4D8), surface = Color(0xFFFFF9E5), surfaceElevated = Color(0xFFF6EECF),
         border = Color(0xFFE3D59C), textPrimary = Color(0xFF1A170E), textSecondary = Color(0xFF6B6247),
-        accent = thirdKitRed, accentSoft = Color(0x1FC41625), onAccent = Color.White,
+        accent = thirdKitRed, accentSoft = Color(0x1AC41625), onAccent = Color.White,
         confirmed = Color(0xFF267A43), setorista = Color(0xFF536471), rumor = Color(0xFF665C45),
         glass = Color(0xD9FBF4D8), heroStart = Color(0xFFFFF9E5), heroMiddle = Color(0xFFFBF4D8),
         heroEnd = Color(0xFFF8EBC2), sash = Color(0xFFC41625).copy(alpha = 0.07f), watermark = 0.05f, isDark = false

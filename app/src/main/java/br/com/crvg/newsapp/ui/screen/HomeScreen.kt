@@ -107,7 +107,7 @@ fun HomeScreen(
                         loadingFullText = article.id in state.loadingArticles,
                         playing = playingId == article.id,
                         startExpanded = openedId == article.id,
-                        onExpand = { viewModel.expandArticle(article) },
+                        onExpand = { openedId = null; viewModel.expandArticle(article) },
                         onPlay = { playingId = article.id },
                         onOpenPhoto = onOpenPhoto,
                         onShareError = { viewModel.showMessage("Não há aplicativo disponível para compartilhar.") },

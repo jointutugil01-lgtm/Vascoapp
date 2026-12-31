@@ -11,6 +11,7 @@ import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.NewsSource
 import br.com.crvg.newsapp.domain.model.OpenRequest
+import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.domain.util.NewsFeedRanking
 import kotlinx.coroutines.CancellationException
@@ -122,7 +123,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun refreshIfStale() {
         viewModelScope.launch {
             try {
-                if (container.scheduler.syncIfStale(container.settings.get().lastSyncEpochMs)) return@launch
+                val settings = container.settings.get()
+                val lastGoodSync = if (settings.lastSyncStatus == SyncStatus.FAILED) 0L else settings.lastSyncEpochMs
+                if (container.scheduler.syncIfStale(lastGoodSync)) return@launch
                 if (container.games.refresh()) container.matchAlarms.scheduleUpcoming()
             } catch (e: CancellationException) {
                 throw e

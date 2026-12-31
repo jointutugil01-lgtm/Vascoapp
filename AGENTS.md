@@ -43,6 +43,7 @@ Quando a usuária escrever isso, ou algo parecido, siga estes passos. Não é pr
 
 ## Regras do projeto
 
+- O `SPEC.md` descreve a primeira versão do app e é só histórico. Em caso de conflito, valem este arquivo e o código.
 - **Só mescle ou grave na `main` com o ok da usuária, pedido a cada vez.** Mudanças no app vão em branch `feat/…` ou `fix/…`.
 - O GitHub Actions compila, testa e gera o APK a cada push de código. A versão fica só em `app/build.gradle.kts`.
 - O repositório é público: nunca grave a chave de assinatura, senhas ou dados pessoais.
