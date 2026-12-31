@@ -40,7 +40,7 @@ fun StandingsTable(rows: List<StandingRow>, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val statsWidth = stats.fold(0.dp) { total, stat -> total + stat.width }
-        val clubWidth = maxOf(maxWidth - statsWidth - 12.dp, 176.dp)
+        val clubWidth = maxOf(maxWidth - statsWidth - 12.dp, 184.dp)
         Column {
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Clube", Modifier.width(clubWidth).padding(start = 16.dp), color = p.textSecondary, style = MaterialTheme.typography.labelMedium)
@@ -56,7 +56,7 @@ fun StandingsTable(rows: List<StandingRow>, modifier: Modifier = Modifier) {
                         Text(row.position.toString(), Modifier.width(33.dp), color = p.textSecondary, textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), maxLines = 1)
                         ClubCrest(row.club, vasco, size = 24.dp)
-                        Text(row.club, Modifier.padding(start = 12.dp, end = 4.dp).testTag("club-name"), color = p.textPrimary,
+                        Text(row.club.removeSuffix("-RJ"), Modifier.padding(start = 12.dp, end = 4.dp).testTag("club-name"), color = p.textPrimary,
                             style = MaterialTheme.typography.bodyMedium, fontWeight = if (vasco) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
