@@ -13,7 +13,7 @@ class MatchAlertDispatcher(
 ) {
     suspend fun dispatch(event: MatchEvent): Boolean {
         val now = System.currentTimeMillis()
-        if (now !in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) return false
+        if (!event.hasTime || now !in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) return false
         val preferences = settings.get()
         if (!matches.claimPreMatch(event.id)) return false
         var posted = false

@@ -49,13 +49,19 @@ class OfflineReaderExtractor(private val client: OkHttpClient) {
                 doc.select("script, style, nav, footer, aside, iframe, form, noscript, header, .ads, .advertisement, .share, .comments, .related").remove()
                 val article = doc.select("article").maxByOrNull { it.text().length }
                 val container = article ?: largestParagraphContainer(doc.body())
-                val paragraphs = container?.select("p")?.map { it.text().trim() }?.filter { it.isNotBlank() }.orEmpty()
+                val paragraphs = container?.select("p")?.filterNot(::isOnlyLinks)?.map { it.text().trim() }?.filter { it.isNotBlank() }.orEmpty()
                 val content = (if (paragraphs.isNotEmpty()) paragraphs.joinToString("\n\n") else article?.text().orEmpty())
                     .trim().take(MAX_CHARS).takeIf { it.isNotBlank() }
                 ExtractedArticle(content, image)
             }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { ExtractedArticle(null, null) }
+    }
+
+    /** Parágrafo feito quase só de links é chamada para outra matéria, não texto da notícia. */
+    private fun isOnlyLinks(paragraph: Element): Boolean {
+        val total = paragraph.text().length
+        return total > 0 && paragraph.select("a").sumOf { it.text().length } >= total * 0.8
     }
 
     private fun largestParagraphContainer(body: Element): Element? {

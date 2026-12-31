@@ -1,6 +1,5 @@
 package br.com.crvg.newsapp.qa
 
-import br.com.crvg.newsapp.data.local.DefaultMatches
 import br.com.crvg.newsapp.data.remote.FeedFetchResult
 import br.com.crvg.newsapp.data.remote.RssItem
 import br.com.crvg.newsapp.data.repository.NewsProcessor
@@ -25,33 +24,6 @@ class VisualReleaseQaTest {
         assertEquals("Vasco vence", result.title)
         assertEquals("NETVASCO", result.outlet)
         assertEquals(null, GoogleHeadlineCleaner.clean("Vasco vence").outlet)
-    }
-
-    @Test fun seedIsIdempotentAndChronological() {
-        val all = DefaultMatches.all
-        val ids = all.map { it.id }.toSet()
-        assertEquals(all.size, ids.size)
-        assertTrue(DefaultMatches.missing(ids).isEmpty())
-        assertEquals(all.size, DefaultMatches.missing(emptySet()).size)
-        val first = all.filter { it.kickoffEpochMs >= 1798000000000L }.minByOrNull { it.kickoffEpochMs }!!
-        assertEquals("Madureira", first.opponent)
-        val next = all.filter { it.kickoffEpochMs > first.kickoffEpochMs }.minByOrNull { it.kickoffEpochMs }!!
-        assertEquals("Boavista", next.opponent)
-        assertEquals("Vasco × Madureira", first.pairing)
-        assertEquals("Boavista × Vasco", next.pairing)
-    }
-
-    @Test fun cariocaVenuesFollowProvidedFixtures() {
-        val venues = DefaultMatches.all.filter { it.competition.startsWith("Carioca") }
-            .associate { it.opponent to it.venue }
-        assertEquals(mapOf(
-            "Madureira" to "Arena da Amazônia • Manaus",
-            "Boavista" to "Elcyr Resende • Bacaxá",
-            "Botafogo" to "Local a definir",
-            "Fluminense" to "Maracanã (previsto)",
-            "Americano" to "Local a definir",
-            "Portuguesa-RJ" to "São Januário (previsto)"
-        ), venues)
     }
 
     @Test fun canonicalTrackingDoesNotDuplicateAcrossSyncs() {

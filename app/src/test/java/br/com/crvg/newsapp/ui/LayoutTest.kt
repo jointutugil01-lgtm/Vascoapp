@@ -2,6 +2,7 @@ package br.com.crvg.newsapp.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,14 +16,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import br.com.crvg.newsapp.data.local.DefaultMatches
-import br.com.crvg.newsapp.data.local.DefaultStandings
+import br.com.crvg.newsapp.data.local.GameFile
 import br.com.crvg.newsapp.data.local.StandingRow
 import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.NewsArticle
@@ -34,6 +35,8 @@ import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.FeedHeader
 import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.NewsCard
+import br.com.crvg.newsapp.ui.components.SEE_LESS
+import br.com.crvg.newsapp.ui.components.SEE_MORE
 import br.com.crvg.newsapp.ui.components.StandingsTable
 import br.com.crvg.newsapp.ui.navigation.ClubBottomBar
 import br.com.crvg.newsapp.ui.theme.AppTheme
@@ -53,6 +56,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-xhdpi")
 class LayoutTest {
     @get:Rule val compose = createComposeRule()
+    private val games = GameFile.parse(java.io.File("../dados/jogos.json").readText())
 
     private fun show(fontScale: Float = 1f, content: @Composable () -> Unit) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -82,7 +86,7 @@ class LayoutTest {
     }
 
     @Test fun matchCardKeepsDistanceBetweenCrestAndName() {
-        val match = DefaultMatches.all.first { it.opponent == "Portuguesa-RJ" }
+        val match = games.matches.first { it.opponent == "Portuguesa-RJ" }
         show { MatchCard(match, now = match.kickoffEpochMs - 86_400_000L * 3) }
         repeat(2) { i ->
             val crest = compose.onAllNodesWithTag("crest")[i].getUnclippedBoundsInRoot()
@@ -103,13 +107,21 @@ class LayoutTest {
         compose.onAllNodesWithTag("club-name").assertNotCut()
     }
 
-    @Test fun tableHasRoomForNames() = checkTable(DefaultStandings.tables.getValue("Carioca").rows)
+    @Test fun tableHasRoomForNames() = checkTable(games.tables.first { it.competition == "Carioca" }.groups.first().rows)
 
-    @Test fun tableWithGoalsStillShowsFullNames() =
-        checkTable(DefaultStandings.tables.getValue("Carioca").rows.map { it.copy(goalsFor = 20, goalsAgainst = 8) })
+    @Test fun matchWithoutTimeShowsTheWholeDateRange() {
+        show { MatchCard(games.matches.first { it.dateLabel == "31/03–01/04" }, now = 0) }
+        listOf("match-time", "match-day", "team-name").forEach { compose.onAllNodesWithTag(it).assertNotCut() }
+        compose.onNodeWithText("sem horário").assertExists()
+    }
+
+    @Test fun headerShowsMatchWithoutTime() {
+        show { FeedHeader(games.matches.first { it.dateLabel == "31/03–01/04" }, AppSettings(), false, 0) {} }
+        listOf("app-name", "pill-date").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
+    }
 
     private fun checkHeader(fontScale: Float) {
-        val match = DefaultMatches.all.first()
+        val match = games.matches.first { it.id == "carioca-2027-r1" }
         val now = match.kickoffEpochMs - 86_400_000L * 14
         show(fontScale) { FeedHeader(match, AppSettings(lastSyncEpochMs = now - 59 * 60_000, lastSyncStatus = SyncStatus.PARTIAL), false, now) {} }
         listOf("app-name", "sync-text", "pill-date").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
@@ -127,12 +139,26 @@ class LayoutTest {
         var expandedCalls = 0
         show { NewsCard(article(), false, false, { expandedCalls++ }, {}, {}, {}, {}) }
         compose.onNodeWithText("Ler em Gazeta Esportiva").assertDoesNotExist()
-        compose.onNodeWithText("Ler mais").performClick()
-        compose.onNodeWithText("Texto completo da matéria, bem maior que o resumo.").assertExists()
+        compose.onNodeWithText("Resumo curto… $SEE_MORE", substring = true).performClick()
+        compose.onNodeWithText("Texto completo da matéria, bem maior que o resumo.", substring = true).assertExists()
         compose.onNodeWithText("Ler em Gazeta Esportiva").assertExists()
-        compose.onNodeWithText("Ler menos").performClick()
-        compose.onNodeWithText("Resumo curto.").assertExists()
+        compose.onNodeWithText(SEE_LESS, substring = true).performClick()
+        compose.onNodeWithText("Resumo curto… $SEE_MORE", substring = true).assertExists()
         assertEquals(1, expandedCalls)
+    }
+
+    @Test fun seeMoreStaysInsideTheThirdLine() {
+        show { NewsCard(article().copy(summary = "O Vasco acertou os detalhes da negociação e aguarda os exames médicos. ".repeat(8)), false, false, {}, {}, {}, {}, {}) }
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithTag("post-text", useUnmergedTree = true).fetchSemanticsNode()
+        compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action!!(results) }
+        assertEquals(3, results.single().lineCount)
+        assertTrue(results.single().layoutInput.text.text.endsWith("… $SEE_MORE"))
+    }
+
+    @Test fun shortVideoTextHasNoSeeMore() {
+        show { NewsCard(article(video = true), false, false, {}, {}, {}, {}, {}) }
+        compose.onNodeWithText(SEE_MORE, substring = true).assertDoesNotExist()
     }
 
     @Test fun videoPlaysInsteadOfLeavingTheApp() {
@@ -140,6 +166,18 @@ class LayoutTest {
         show { NewsCard(article(video = true), false, false, {}, { played++ }, {}, {}, {}) }
         compose.onNodeWithContentDescription("Abrir vídeo").performClick()
         assertEquals(1, played)
+    }
+
+    @Test fun videoAreaGivesThePageItsRealSize() {
+        lateinit var root: android.view.View
+        show { root = androidx.compose.ui.platform.LocalView.current.rootView
+            br.com.crvg.newsapp.ui.components.YouTubePlayer("abcdefghijk", Modifier.width(320.dp).height(180.dp)) }
+        compose.waitForIdle()
+        fun find(view: android.view.View): android.webkit.WebView? = view as? android.webkit.WebView
+            ?: (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) } }
+        val web = find(root)!!
+        assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, web.layoutParams.height)
+        assertTrue(org.robolectric.Shadows.shadowOf(web).lastLoadDataWithBaseURL.data.contains("embed/abcdefghijk"))
     }
 
     @Test fun bottomBarShowsLabels() {

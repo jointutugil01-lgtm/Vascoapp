@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.crvg.newsapp.ui.components.BottomBarHeight
 import br.com.crvg.newsapp.ui.components.PhotoRequest
 import br.com.crvg.newsapp.ui.components.PhotoViewer
@@ -79,7 +80,7 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
                     when (page) {
                         0 -> HomeScreen(state, viewModel, snackbar, active = pager.currentPage == 0, onOpenPhoto = { photo = it },
                             onOpenGames = { scope.launch { pager.animateScrollToPage(1) } })
-                        1 -> MatchesScreen(state)
+                        1 -> MatchesScreen(state, viewModel.tables.collectAsStateWithLifecycle().value)
                         2 -> SettingsScreen(state, viewModel, active = pager.currentPage == 2)
                         else -> Unit
                     }

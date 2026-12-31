@@ -21,7 +21,8 @@ object ClubWikiTitles {
         "coritiba" to "Coritiba Foot Ball Club", "bragantino" to "Red Bull Bragantino",
         "red bull bragantino" to "Red Bull Bragantino", "mirassol" to "Mirassol Futebol Clube",
         "chapecoense" to "Associação Chapecoense de Futebol", "remo" to "Clube do Remo",
-        "fortaleza" to "Fortaleza Esporte Clube"
+        "fortaleza" to "Fortaleza Esporte Clube", "novorizontino" to "Grêmio Novorizontino",
+        "vila nova" to "Vila Nova Futebol Clube", "juventude" to "Esporte Clube Juventude"
     )
 
     fun of(club: String): String? = titles[TextNormalizer.normalize(club)]

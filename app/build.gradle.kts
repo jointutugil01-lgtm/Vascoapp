@@ -6,8 +6,8 @@ plugins {
 }
 
 // Único lugar onde a versão do app é definida. O nome do APK e o CI derivam daqui.
-val appVersionName = "4.8"
-val appVersionCode = 16
+val appVersionName = "4.9"
+val appVersionCode = 17
 
 // Assinatura fixa: sem ela, o Android recusa instalar uma versão por cima da outra.
 val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull?.takeIf(String::isNotBlank)
@@ -35,6 +35,8 @@ android {
             keyPassword = signingPassword
         }
     }
+    // Cópia de reserva dos jogos dentro do APK; a versão atual vem do GitHub.
+    sourceSets["main"].assets.srcDir(rootProject.file("dados"))
     buildTypes {
         release {
             isMinifyEnabled = true

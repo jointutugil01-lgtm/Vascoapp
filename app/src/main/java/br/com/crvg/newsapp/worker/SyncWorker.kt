@@ -26,6 +26,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val lane = inputData.getString(AdaptiveSyncScheduler.KEY_LANE)
         var succeeded = true
+        try { container.games.refresh() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { Log.w(TAG, "Falha ao atualizar os jogos", e) }
         try { syncMutex.withLock { sync() } }
         catch (e: CancellationException) { throw e }
         catch (e: Throwable) {

@@ -19,6 +19,7 @@ class MatchAlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                container.games.load()
                 when (action) {
                     ACTION_MATCH_ALERT -> matchId?.let { container.matches.getById(it) }
                         ?.let { container.matchAlerts.dispatch(it) }

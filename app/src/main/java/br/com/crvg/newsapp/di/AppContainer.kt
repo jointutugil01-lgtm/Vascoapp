@@ -5,6 +5,7 @@ import br.com.crvg.newsapp.data.local.ClubNewsDatabase
 import br.com.crvg.newsapp.data.local.FeedMemoryCache
 import br.com.crvg.newsapp.data.remote.OfflineReaderExtractor
 import br.com.crvg.newsapp.data.remote.RssFetcher
+import br.com.crvg.newsapp.data.repository.GameRepository
 import br.com.crvg.newsapp.data.repository.MatchRepository
 import br.com.crvg.newsapp.data.repository.NewsProcessor
 import br.com.crvg.newsapp.data.repository.NewsRepository
@@ -45,6 +46,7 @@ class AppContainer(context: Context) {
     val processor by lazy { NewsProcessor(mutedFilter) }
     val news by lazy { NewsRepository(database, cache, extractor) }
     val matches by lazy { MatchRepository(database) }
+    val games by lazy { GameRepository(appContext, matches, client) }
     val remoteImages by lazy { RemoteImageRepository(appContext, client) }
     val sources by lazy { SourceRepository(database) }
     val settings by lazy { SettingsRepository(database) }

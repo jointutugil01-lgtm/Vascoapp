@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /** Player oficial incorporado do YouTube: anúncios, visualizações e créditos continuam com o canal. */
@@ -52,6 +53,8 @@ private class YouTubeWebView(context: Context, videoId: String) {
 
     @SuppressLint("SetJavaScriptEnabled")
     val view = WebView(context).apply {
+        // Sem MATCH_PARENT a WebView informa altura zero à página: o som toca e a imagem fica preta.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(Color.BLACK)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -72,7 +75,8 @@ private class YouTubeWebView(context: Context, videoId: String) {
         }
         // O YouTube exige que o app se identifique; sem isso o player mostra o erro 153.
         val origin = "https://${context.packageName}"
-        loadDataWithBaseURL(origin, page(videoId, origin), "text/html", "utf-8", null)
+        // Só carrega depois de ter tamanho na tela, para o player não nascer invisível.
+        doOnLayout { loadDataWithBaseURL(origin, page(videoId, origin), "text/html", "utf-8", null) }
     }
 
     private fun enterFullscreen(content: View, callback: WebChromeClient.CustomViewCallback) {
@@ -111,7 +115,7 @@ private class YouTubeWebView(context: Context, videoId: String) {
         <!doctype html><html><head>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="referrer" content="strict-origin-when-cross-origin">
-        <style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style>
+        <style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;top:0;left:0;border:0;width:100%;height:100%}</style>
         </head><body>
         <iframe src="https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&origin=$origin"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"

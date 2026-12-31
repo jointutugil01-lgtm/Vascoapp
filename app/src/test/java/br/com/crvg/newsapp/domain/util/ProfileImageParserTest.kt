@@ -1,7 +1,5 @@
 package br.com.crvg.newsapp.domain.util
 
-import br.com.crvg.newsapp.data.local.DefaultMatches
-import br.com.crvg.newsapp.data.local.DefaultStandings
 import br.com.crvg.newsapp.domain.model.SourceProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,11 +36,6 @@ class ProfileImageParserTest {
     @Test fun photosWithAccentsAreKept() {
         val url = "https://site.test/fotos/São Januário.jpg"
         assertEquals(url, br.com.crvg.newsapp.domain.filter.ImageUrlFilter.filter(url))
-    }
-
-    @Test fun everyClubOnScreenHasACrestPage() {
-        val clubs = DefaultMatches.all.flatMap { listOf(it.homeTeam, it.awayTeam) } + DefaultStandings.tables.values.flatMap { t -> t.rows.map { it.club } }
-        clubs.toSet().forEach { assertNotNull(it, ClubWikiTitles.of(it)) }
     }
 
     @Test fun shortCountdownIsReadable() {

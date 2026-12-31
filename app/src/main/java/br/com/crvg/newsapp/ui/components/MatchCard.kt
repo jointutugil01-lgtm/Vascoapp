@@ -30,7 +30,7 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolean = false, now: Long = System.currentTimeMillis()) {
     val p = LocalClubPalette.current
     val score = MatchScoreFormatter.parse(match)
-    val status = if (finished) "Encerrado" else CountdownFormatter.short(match.kickoffEpochMs, now)
+    val status = if (finished) "Encerrado" else if (match.hasTime) CountdownFormatter.short(match.kickoffEpochMs, now) else null
     val live = status == "AO VIVO"
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.surface, border = BorderStroke(1.dp, p.border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -45,11 +45,12 @@ fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolea
                 Column(Modifier.widthIn(min = 96.dp).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        when { score != null -> "${score.home} – ${score.away}"; finished -> "–"; else -> UiFormatters.time(match.kickoffEpochMs) },
-                        color = p.textPrimary, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+                        when { score != null -> "${score.home} – ${score.away}"; finished -> "–"; else -> match.dateLabel ?: UiFormatters.time(match.kickoffEpochMs) },
+                        color = p.textPrimary, style = (if (match.hasTime || finished) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold, modifier = Modifier.testTag("match-time"), maxLines = 1, softWrap = false
                     )
-                    Text(UiFormatters.matchDay(match.kickoffEpochMs), color = p.textSecondary, style = MaterialTheme.typography.bodySmall,
+                    Text(if (match.hasTime) UiFormatters.matchDay(match.kickoffEpochMs) else if (finished) match.dateLabel.orEmpty() else "sem horário",
+                        Modifier.testTag("match-day"), color = p.textSecondary, style = MaterialTheme.typography.bodySmall,
                         maxLines = 1, softWrap = false)
                 }
                 Team(match.awayTeam, !match.isHome, Modifier.weight(1f))
