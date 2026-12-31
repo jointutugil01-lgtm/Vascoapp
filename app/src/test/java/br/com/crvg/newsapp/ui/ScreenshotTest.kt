@@ -59,7 +59,10 @@ import java.io.File
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
-    @Before fun startWorkManager() = WorkManager.initialize(ApplicationProvider.getApplicationContext(), Configuration.Builder().build())
+    @Before fun startWorkManager() {
+        // Dentro da mesma execução, só o primeiro teste precisa iniciar.
+        runCatching { WorkManager.initialize(ApplicationProvider.getApplicationContext(), Configuration.Builder().build()) }
+    }
 
     private lateinit var root: View
 

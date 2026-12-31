@@ -18,6 +18,22 @@ import org.robolectric.annotation.Config
 class DatabaseUpgradeTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
+    private fun strings(db: SQLiteDatabase, sql: String): List<String> =
+        db.rawQuery(sql, null).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+
+    /** O SQLite dos testes não tem DROP COLUMN: recria a tabela sem as colunas e devolve as linhas. */
+    private fun removeColumns(db: SQLiteDatabase, table: String, vararg removed: String) {
+        val create = strings(db, "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$table'").single()
+        val indexes = strings(db, "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = '$table' AND sql IS NOT NULL")
+        val kept = strings(db, "SELECT name FROM pragma_table_info('$table')").filter { it !in removed }.joinToString()
+        db.execSQL("CREATE TABLE copia AS SELECT $kept FROM $table")
+        db.execSQL("DROP TABLE $table")
+        db.execSQL(removed.fold(create) { sql, column -> sql.replace(Regex(", `$column` [^,)]*"), "") })
+        db.execSQL("INSERT INTO $table ($kept) SELECT $kept FROM copia")
+        db.execSQL("DROP TABLE copia")
+        indexes.forEach(db::execSQL)
+    }
+
     @Test fun oldVersionsUpgradeWithoutLosingData() = runBlocking {
         val name = "upgrade.db"
         ClubNewsDatabase.build(context, name).apply {
@@ -27,9 +43,10 @@ class DatabaseUpgradeTest {
         }
         // Desfaz no arquivo tudo o que as versões 8 a 11 acrescentaram.
         SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            listOf("ALTER TABLE match_events DROP COLUMN dateLabel", "ALTER TABLE news_sources DROP COLUMN failureCount",
-                "ALTER TABLE news_sources DROP COLUMN nextRetryEpochMs", "ALTER TABLE news_sources DROP COLUMN lastError",
-                "DROP TABLE article_sources", "ALTER TABLE news_articles DROP COLUMN sourceCount").forEach(db::execSQL)
+            db.execSQL("DROP TABLE article_sources")
+            removeColumns(db, "match_events", "dateLabel")
+            removeColumns(db, "news_sources", "failureCount", "nextRetryEpochMs", "lastError")
+            removeColumns(db, "news_articles", "sourceCount")
             db.version = 7
         }
         val upgraded = ClubNewsDatabase.build(context, name)

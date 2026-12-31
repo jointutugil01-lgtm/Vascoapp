@@ -35,7 +35,7 @@ object ClubColorPalettes {
         bg = Color(0xFFFFFFFF), surface = Color.White, surfaceElevated = Color(0xFFF7F8FA),
         border = Color(0xFFE6E7EA), textPrimary = Color(0xFF0F1419), textSecondary = Color(0xFF536471),
         accent = ptbrRed, accentSoft = Color(0x1AC8102E), onAccent = Color.White,
-        confirmed = Color(0xFF1E8E3E), setorista = Color(0xFF0071E3), rumor = Color(0xFFC93400),
+        confirmed = Color(0xFF1E8E3E), setorista = Color(0xFF0071E3), rumor = Color(0xFFB83000),
         glass = Color(0xD8FFFFFF), heroStart = Color.White, heroMiddle = Color(0xFFF7F8FA),
         heroEnd = Color(0xFFFFFFFF), sash = Color.Black.copy(alpha = 0.04f), watermark = 0.04f, isDark = false
     )
