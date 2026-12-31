@@ -41,21 +41,23 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-14-i7
+          key: robolectric-14-15-i7
 
       - name: Baixar o Android dos testes de tela
         if: steps.robolectric.outputs.cache-hit != 'true'
         run: |
-          mvn -q -B dependency:get -Dtransitive=false \
-            -DremoteRepositories=https://maven-central.storage-download.googleapis.com/maven2/ \
-            -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7
+          for versao in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            mvn -q -B dependency:get -Dtransitive=false \
+              -DremoteRepositories=https://maven-central.storage-download.googleapis.com/maven2/ \
+              -Dartifact=org.robolectric:android-all-instrumented:$versao
+          done
 
       - name: Guardar o Android dos testes de tela
         if: steps.robolectric.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-14-i7
+          key: robolectric-14-15-i7
 
       - name: Preparar assinatura fixa
         env:
