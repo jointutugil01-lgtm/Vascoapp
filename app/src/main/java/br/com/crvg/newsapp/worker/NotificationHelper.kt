@@ -39,7 +39,7 @@ class NotificationHelper(private val context: Context) {
         if (article.category !in settings.notifyCategories || !allowed(settings, now, NEWS_CHANNEL)) return false
         val builder = NotificationCompat.Builder(context, NEWS_CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setSubText(appName).setContentTitle(article.title).setContentText(article.sourceName)
-            .setAutoCancel(true).setGroup(NEWS_GROUP).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            .setAutoCancel(true)
         launchIntent()?.let { builder.setContentIntent(it) }
         return post("news:" + article.id, builder)
     }
@@ -63,7 +63,6 @@ class NotificationHelper(private val context: Context) {
     companion object {
         const val MATCH_CHANNEL = "match_alerts"
         const val NEWS_CHANNEL = "news_alerts"
-        const val NEWS_GROUP = "br.com.crvg.newsapp.NEWS"
         private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("pt-BR")).withZone(QuietHoursPolicy.CLUB_ZONE)
     }
 }

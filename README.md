@@ -1,19 +1,37 @@
-# Vascoapp
+# Colina News (Vascoapp)
 
-Aplicativo Android local-first para notícias e alertas de jogos do Vasco. A versão `alpha-1` aguarda revisão e testes em aparelho. A especificação está em [SPEC.md](SPEC.md).
+Aplicativo Android para notícias e alertas de jogos do Vasco. Roda inteiro no aparelho, sem servidor próprio. A especificação original está em [SPEC.md](SPEC.md).
 
-## Como gerar o APK no Android Studio
+## Instalar uma versão nova
 
-1. Instale o Android Studio, JDK 17 e Android SDK 35.
-2. Abra a pasta raiz do projeto. Se o Gradle Wrapper estiver ausente, instale o Gradle 8.9 e execute na raiz `gradle wrapper --gradle-version 8.9 --distribution-type bin`. O comando gera os arquivos oficiais do Wrapper.
-3. Sincronize o projeto com Gradle. No menu **Build**, selecione **Build Bundle(s) / APK(s) > Build APK(s)**.
-4. O APK de depuração estará em `app/build/outputs/apk/debug/app-debug.apk`.
-5. Transfira o APK para outro dispositivo Android 8.0 ou superior, abra o arquivo e permita a instalação por essa origem quando solicitado.
+1. Na aba **Actions** do GitHub, abra a execução mais recente de **Build APK**.
+2. Em **Artifacts**, baixe `Colina_News_v…` e extraia o APK.
+3. Abra o arquivo no Android 8.0 ou superior e confirme a instalação.
 
-Também é possível compilar e testar pelo terminal após gerar o Wrapper.
+A versão instala por cima da anterior, sem perder dados, desde que as duas tenham a assinatura fixa. Se o nome do arquivo terminar em `SEM_ASSINATURA_FIXA`, os secrets abaixo não estão configurados.
+
+## Assinatura fixa
+
+Em **Settings > Secrets and variables > Actions**, o repositório precisa de:
+
+- `SIGNING_KEYSTORE_BASE64`: o arquivo da chave, em Base64.
+- `SIGNING_PASSWORD`: a senha da chave.
+
+Guarde uma cópia da chave fora do GitHub. Sem ela, será preciso desinstalar o app para atualizar. Nunca envie a chave ao repositório, que é público.
+
+## Mudar a versão
+
+Altere `appVersionName` e aumente `appVersionCode` em `app/build.gradle.kts`. O nome do APK acompanha.
+
+## Compilar no computador
+
+Com JDK 17 e Android SDK 35:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-As fontes padrão ficam em `DefaultSources.kt`. Jogos podem ser cadastrados em **Jogos** e os alertas respeitam a permissão do Android e o horário silencioso. A execução em segundo plano depende das restrições do dispositivo.
+## Onde ficam os dados
+
+- Fontes de notícias: `DefaultSources.kt`. Regras de cada fonte: `SourcePolicy.kt`.
+- Jogos: `DefaultMatches.kt`. Tabela: `standings.json`.

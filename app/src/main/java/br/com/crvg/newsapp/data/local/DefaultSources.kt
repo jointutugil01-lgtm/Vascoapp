@@ -5,9 +5,10 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 
 object DefaultSources {
     val all = listOf(
-        NewsSource("google-vasco", "Google Notícias · Vasco", "https://news.google.com/rss/search?q=Vasco+da+Gama+when:7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", SourceTier.TIER_3),
         NewsSource("ge-vasco", "ge · Vasco", "https://pox.globo.com/rss/ge/futebol/times/vasco", SourceTier.TIER_1),
         NewsSource("netvasco", "NETVASCO", "https://www.netvasco.com.br/news/rss.xml", SourceTier.TIER_1),
+        NewsSource("gazeta-vasco", "Gazeta Esportiva", "https://www.gazetaesportiva.com/times/vasco/feed/", SourceTier.TIER_2),
+        NewsSource("jogada10-vasco", "Jogada10", "https://jogada10.com.br/vasco/feed/", SourceTier.TIER_2),
         NewsSource("espn-futebol", "ESPN · Futebol", "https://www.espn.com.br/rss/futebol", SourceTier.TIER_2),
         NewsSource("youtube-vascotv", "VascoTV", youtube("UCZD5qcen7lbLPFTjfvdLFcw"), SourceTier.TIER_1),
         NewsSource("youtube-pedrosa", "Canal do Pedrosa", youtube("UCYso1FunnN8smnrhdcqpWbQ"), SourceTier.TIER_2),

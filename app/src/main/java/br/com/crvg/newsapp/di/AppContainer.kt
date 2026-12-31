@@ -8,11 +8,13 @@ import br.com.crvg.newsapp.data.remote.RssFetcher
 import br.com.crvg.newsapp.data.repository.MatchRepository
 import br.com.crvg.newsapp.data.repository.NewsProcessor
 import br.com.crvg.newsapp.data.repository.NewsRepository
+import br.com.crvg.newsapp.data.repository.RemoteImageRepository
 import br.com.crvg.newsapp.data.repository.SettingsRepository
 import br.com.crvg.newsapp.data.repository.SourceRepository
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
 import br.com.crvg.newsapp.worker.AdaptiveSyncScheduler
 import br.com.crvg.newsapp.worker.NotificationHelper
+import br.com.crvg.newsapp.worker.MatchAlarmScheduler
 import br.com.crvg.newsapp.worker.MatchAlertDispatcher
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -25,11 +27,14 @@ class AppContainer(context: Context) {
         OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
             .cache(Cache(appContext.cacheDir.resolve("http_cache"), 48L * 1024 * 1024))
             .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header("User-Agent", RssFetcher.BROWSER_USER_AGENT)
-                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
-                    .header("Accept-Language", "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7")
-                    .build()
+                // Só completa o que falta: cada chamada pode definir os próprios cabeçalhos.
+                val original = chain.request()
+                val request = original.newBuilder().apply {
+                    fun default(name: String, value: String) { if (original.header(name) == null) header(name, value) }
+                    default("User-Agent", RssFetcher.BROWSER_USER_AGENT)
+                    default("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
+                    default("Accept-Language", "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7")
+                }.build()
                 chain.proceed(request)
             }.build()
     }
@@ -40,9 +45,11 @@ class AppContainer(context: Context) {
     val processor by lazy { NewsProcessor(mutedFilter) }
     val news by lazy { NewsRepository(database, cache, extractor) }
     val matches by lazy { MatchRepository(database) }
+    val remoteImages by lazy { RemoteImageRepository(appContext, client) }
     val sources by lazy { SourceRepository(database) }
     val settings by lazy { SettingsRepository(database) }
     val notifications by lazy { NotificationHelper(appContext) }
     val matchAlerts by lazy { MatchAlertDispatcher(matches, settings, notifications) }
+    val matchAlarms by lazy { MatchAlarmScheduler(appContext, matches) }
     val scheduler by lazy { AdaptiveSyncScheduler(appContext, matches) }
 }

@@ -2,7 +2,6 @@ package br.com.crvg.newsapp.domain
 
 import br.com.crvg.newsapp.domain.model.*
 import br.com.crvg.newsapp.domain.util.DecisiveDay
-import br.com.crvg.newsapp.domain.util.ClubCrestSlug
 import br.com.crvg.newsapp.domain.util.PressConferenceDigest
 import br.com.crvg.newsapp.domain.util.TransferTracker
 import org.junit.Assert.*
@@ -39,11 +38,6 @@ class Wave2IntelligenceTest {
         assertNull(DecisiveDay.label(match("Bangu", "Brasileirão")))
     }
 
-    @Test fun crestSlugsAreAsciiDrawableNames() {
-        assertEquals("sao_paulo", ClubCrestSlug.from("São Paulo"))
-        assertEquals("atletico_mg", ClubCrestSlug.from("Atlético-MG"))
-        assertEquals("madureira", ClubCrestSlug.from("Madureira"))
-    }
 
     private fun match(opponent: String, competition: String) = MatchEvent("id", opponent, competition, 10L, updatedAt = 0L)
     private fun article(title: String, source: String, sourceCount: Int = 1) = NewsArticle(

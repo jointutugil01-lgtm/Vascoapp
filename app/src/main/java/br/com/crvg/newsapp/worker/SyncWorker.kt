@@ -1,6 +1,8 @@
 package br.com.crvg.newsapp.worker
 
 import android.content.Context
+import android.util.Log
+import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.crvg.newsapp.di.ClubNewsApplication
@@ -26,7 +28,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         var succeeded = true
         try { syncMutex.withLock { sync() } }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) {
+        catch (e: Throwable) {
+            // Inclui Error (ex.: NoSuchMethodError): a próxima sincronização precisa ser agendada de qualquer forma.
+            Log.e(TAG, "Falha na sincronização", e)
             succeeded = false
             try { container.settings.recordSync(System.currentTimeMillis(), SyncStatus.FAILED, e.message ?: "Falha na sincronização") }
             catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { }
@@ -34,6 +38,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         try { container.scheduler.scheduleNext(lane) }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { container.scheduler.scheduleFallback(lane) }
+        try { container.matchAlarms.scheduleUpcoming() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { Log.w(TAG, "Falha ao agendar alertas de jogo", e) }
         return if (succeeded) Result.success() else Result.failure()
     }
 
@@ -112,9 +119,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         for (event in upcoming) if (!event.notifiedPreMatch &&
             now in (event.kickoffEpochMs - AdaptiveSyncScheduler.PRE_WINDOW_MS)..event.kickoffEpochMs) container.matchAlerts.dispatch(event)
 
+        // Toda notícia recente sem foto passa pela página original; as novas também ganham o texto completo.
+        val withoutPhoto = container.news.recentSince(now - TimeUnit.DAYS.toMillis(3))
+            .filter { !it.isVideo && it.fullContent == null && ArticleMediaUrl.resolve(it) == null }.take(MAX_PHOTO_LOOKUPS)
+        val pending = (withoutPhoto + inserted.filter { !it.isVideo }.take(10)).distinctBy { it.id }
         val extractionLimit = Semaphore(3)
         coroutineScope {
-            inserted.take(10).map { article -> async {
+            pending.map { article -> async {
                 extractionLimit.withPermit {
                     try { container.news.fetchAndCacheArticleContent(article.id) }
                     catch (e: CancellationException) { throw e } catch (_: Exception) { }
@@ -125,6 +136,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
     companion object {
         const val KEY_FORCE = "force_source_retry"
+        private const val TAG = "SyncWorker"
+        private const val MAX_PHOTO_LOOKUPS = 25
         private val syncMutex = Mutex()
         private const val NOTIFICATION_HISTORY = "news_notification_history"
         private const val HISTORY_KEY = "notified_topics"

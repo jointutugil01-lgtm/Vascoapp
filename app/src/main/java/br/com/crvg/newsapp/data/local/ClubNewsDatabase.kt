@@ -11,7 +11,7 @@ import br.com.crvg.newsapp.data.local.dao.*
 import br.com.crvg.newsapp.data.local.entity.*
 import br.com.crvg.newsapp.domain.filter.DefaultMutedKeywords
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
-import br.com.crvg.newsapp.domain.filter.StrictClubFilter
+import br.com.crvg.newsapp.domain.filter.SourcePolicy
 import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.util.MatchVenueClassifier
 import br.com.crvg.newsapp.domain.util.ShareFormatter
@@ -169,13 +169,14 @@ abstract class ClubNewsDatabase : RoomDatabase() {
             db.beginTransaction()
             try {
                 db.execSQL("DELETE FROM news_sources WHERE rtrim(rssUrl, '/') = 'https://pox.globo.com/rss/ge'")
+                // O Google Notícias não informa a foto nem o endereço da matéria: foi trocado por sites diretos.
+                db.execSQL("DELETE FROM news_articles WHERE sourceId = 'google-vasco' OR url LIKE 'https://news.google.com/%'")
+                db.execSQL("DELETE FROM news_sources WHERE id = 'google-vasco'")
                 DefaultSources.all.forEach { s ->
                     db.execSQL("INSERT OR IGNORE INTO news_sources (id, name, rssUrl, tier, enabled) VALUES (?, ?, ?, ?, 1)",
                         arrayOf(s.id, s.name, s.rssUrl, s.tier.name))
                     db.execSQL("UPDATE news_sources SET name = ?, tier = ? WHERE id = ?", arrayOf(s.name, s.tier.name, s.id))
                 }
-                db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'google-vasco'",
-                    arrayOf(DefaultSources.all.first { it.id == "google-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_sources SET rssUrl = ? WHERE id = 'ge-vasco'",
                     arrayOf(DefaultSources.all.first { it.id == "ge-vasco" }.rssUrl))
                 db.execSQL("UPDATE news_articles SET sourceTier = 'TIER_1' WHERE sourceId = 'ge-vasco'")
@@ -187,10 +188,10 @@ abstract class ClubNewsDatabase : RoomDatabase() {
         }
         private fun cleanArticles(db: SupportSQLiteDatabase) {
             val remove = mutableListOf<String>(); val muted = MutedKeywordsFilter()
-            db.query("SELECT id, title, summary, sourceTier FROM news_articles").use { c ->
+            db.query("SELECT id, title, summary, sourceTier, sourceId FROM news_articles").use { c ->
                 while (c.moveToNext()) {
                     val tier = runCatching { SourceTier.valueOf(c.getString(3)) }.getOrDefault(SourceTier.TIER_3)
-                    if (!StrictClubFilter.accepts(c.getString(1), c.getString(2), tier) ||
+                    if (!SourcePolicy.accepts(c.getString(4), c.getString(1), c.getString(2), tier) ||
                         muted.isBlocked(c.getString(1), c.getString(2), DefaultMutedKeywords.all)) remove.add(c.getString(0))
                 }
             }

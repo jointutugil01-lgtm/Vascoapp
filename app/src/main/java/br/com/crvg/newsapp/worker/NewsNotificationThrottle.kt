@@ -7,7 +7,6 @@ import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 import br.com.crvg.newsapp.domain.util.NewsFeedRanking
 import br.com.crvg.newsapp.domain.filter.QuietHoursPolicy
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 data class NotificationDecision(val article: NewsArticle?, val score: Int)
@@ -45,5 +44,5 @@ object NewsNotificationThrottle {
             .thenBy { -(rankIndex[it.first.id] ?: Int.MAX_VALUE) })
         return NotificationDecision(best?.first, best?.second ?: 0)
     }
-    fun dayKey(now: Long): String = LocalDate.ofInstant(Instant.ofEpochMilli(now), ZONE).toString()
+    fun dayKey(now: Long): String = Instant.ofEpochMilli(now).atZone(ZONE).toLocalDate().toString()
 }
