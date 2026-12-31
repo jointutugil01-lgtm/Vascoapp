@@ -54,4 +54,12 @@ class NewsNotificationThrottleTest {
         val rumor = article("rumor", "Vasco negocia reforço", now - 10_000).copy(reliability = ReliabilityBadge.RUMOR)
         assertNull(NewsNotificationThrottle.select(listOf(rumor), now, 0, 0, null, 0).article)
     }
+
+    @Test fun importantStoryFromOneStrongSourceIsNotified() {
+        val now = 20_000_000L
+        val story = article("ge", "Vasco anuncia reforço", now - 10_000)
+        assertEquals("ge", NewsNotificationThrottle.select(listOf(story), now, 0, 0, null, 0).article?.id)
+        assertNull(NewsNotificationThrottle.select(listOf(story.copy(sourceTier = SourceTier.TIER_2)), now, 0, 0, null, 0).article)
+        assertNull(NewsNotificationThrottle.select(listOf(article("x", "Vasco finalmente volta para casa", now - 10_000)), now, 0, 0, null, 0).article)
+    }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cruz do ícone do app, dentro da área que nenhum aparelho corta (círculo de 66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#D91C2B"
+        android:pathData="M 50.40,54.00 C 51.12,42.48 48.24,36.72 42.48,30.96 L 65.52,30.96 C 59.76,36.72 56.88,42.48 57.60,54.00 Z M 54.00,50.40 C 65.52,51.12 71.28,48.24 77.04,42.48 L 77.04,65.52 C 71.28,59.76 65.52,56.88 54.00,57.60 Z M 57.60,54.00 C 56.88,65.52 59.76,71.28 65.52,77.04 L 42.48,77.04 C 48.24,71.28 51.12,65.52 50.40,54.00 Z M 54.00,57.60 C 42.48,56.88 36.72,59.76 30.96,65.52 L 30.96,42.48 C 36.72,48.24 42.48,51.12 54.00,50.40 Z" />
+</vector>

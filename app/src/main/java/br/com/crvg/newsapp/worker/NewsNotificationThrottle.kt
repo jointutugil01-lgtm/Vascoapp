@@ -17,7 +17,7 @@ object NewsNotificationThrottle {
     const val MAX_AGE_MS = 3L * 60 * 60 * 1000
     const val CLUSTER_WINDOW_MS = 6L * 60 * 60 * 1000
     const val DAILY_CAP = 5
-    const val SCORE_THRESHOLD = 55
+    const val SCORE_THRESHOLD = 50
     val ZONE: ZoneId = QuietHoursPolicy.CLUB_ZONE
     fun select(
         articles: List<NewsArticle>, now: Long, lastNotifiedAt: Long, dailyCount: Int,
