@@ -98,3 +98,12 @@ jobs:
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Publicar imagens das telas
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: telas
+          path: app/build/telas/*.png
+          if-no-files-found: ignore
+          retention-days: 7
