@@ -23,13 +23,13 @@ import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.theme.textBody
 
 // Espaço que não quebra: as duas palavras ficam sempre juntas.
-internal const val SEE_MORE = "ver\u00A0mais"
-internal const val SEE_LESS = "ver\u00A0menos"
+internal const val SEE_MORE = "ler\u00A0mais"
+internal const val SEE_LESS = "ler\u00A0menos"
 private const val COLLAPSED_LINES = 3
 
 /**
- * Texto no padrão das redes sociais: fechado, termina em "… ver mais" dentro da terceira linha; aberto,
- * termina em "ver menos". [hasMore] indica que há mais conteúdo mesmo quando o resumo cabe inteiro.
+ * Texto no padrão das redes sociais: fechado, termina em "… ler mais" dentro da terceira linha; aberto,
+ * termina em "ler menos". [hasMore] indica que há mais conteúdo mesmo quando o resumo cabe inteiro.
  */
 @Composable
 fun PostText(collapsed: String, full: String, expanded: Boolean, hasMore: Boolean, onCut: () -> Unit, modifier: Modifier = Modifier) {

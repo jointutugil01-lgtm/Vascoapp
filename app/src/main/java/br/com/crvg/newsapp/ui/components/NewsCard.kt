@@ -32,7 +32,7 @@ import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import kotlinx.coroutines.launch
 
-/** A notícia inteira vive no feed: "ver mais" abre o texto ali mesmo, a foto amplia e o vídeo toca no lugar. */
+/** A notícia inteira vive no feed: "ler mais" abre o texto ali mesmo, a foto amplia e o vídeo toca no lugar. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NewsCard(
@@ -70,7 +70,7 @@ fun NewsCard(
             Column(
                 Modifier.fillMaxWidth().animateContentSize()
                     .clickable(remember { MutableInteractionSource() }, indication = null, enabled = canExpand,
-                        onClickLabel = if (expanded) "Ver menos" else "Ver mais", onClick = toggle)
+                        onClickLabel = if (expanded) "Ler menos" else "Ler mais", onClick = toggle)
                     .padding(top = 12.dp)
             ) {
                 if (transferStatus != null) Text("MERCADO  /  $transferStatus", Modifier.padding(bottom = 6.dp), color = palette.accent,
