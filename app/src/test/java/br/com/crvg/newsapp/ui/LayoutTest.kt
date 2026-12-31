@@ -2,6 +2,7 @@ package br.com.crvg.newsapp.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -165,6 +166,19 @@ class LayoutTest {
         show { NewsCard(article(video = true), false, false, {}, { played++ }, {}, {}, {}) }
         compose.onNodeWithContentDescription("Abrir vídeo").performClick()
         assertEquals(1, played)
+    }
+
+    @Test fun videoAreaGivesThePageItsRealSize() {
+        lateinit var root: android.view.View
+        show { root = androidx.compose.ui.platform.LocalView.current.rootView
+            br.com.crvg.newsapp.ui.components.YouTubePlayer("abcdefghijk", Modifier.width(320.dp).height(180.dp)) }
+        compose.waitForIdle()
+        fun find(view: android.view.View): android.webkit.WebView? = view as? android.webkit.WebView
+            ?: (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) } }
+        val web = find(root)!!
+        assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, web.layoutParams.height)
+        assertTrue(web.height > 0)
+        assertTrue(org.robolectric.Shadows.shadowOf(web).lastLoadDataWithBaseURL.data.contains("embed/abcdefghijk"))
     }
 
     @Test fun bottomBarShowsLabels() {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.MoreVert
@@ -17,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -90,8 +88,9 @@ fun NewsCard(
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp), tint = palette.accent)
             }
             val videoId = if (article.isVideo) ArticleMediaUrl.youtubeId(article.url) else null
+            // Sem cantos arredondados: recortar a área do vídeo pode deixar a imagem preta em alguns aparelhos.
             if (playing && videoId != null) YouTubePlayer(videoId,
-                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f))
             else if (imageUrl != null || article.isVideo) ArticleMedia(article,
                 Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f).onGloballyPositioned { photoBounds = it.boundsInRoot() }) {
                 when {
