@@ -15,6 +15,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -33,6 +34,8 @@ import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.FeedHeader
 import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.NewsCard
+import br.com.crvg.newsapp.ui.components.SEE_LESS
+import br.com.crvg.newsapp.ui.components.SEE_MORE
 import br.com.crvg.newsapp.ui.components.StandingsTable
 import br.com.crvg.newsapp.ui.navigation.ClubBottomBar
 import br.com.crvg.newsapp.ui.theme.AppTheme
@@ -135,12 +138,26 @@ class LayoutTest {
         var expandedCalls = 0
         show { NewsCard(article(), false, false, { expandedCalls++ }, {}, {}, {}, {}) }
         compose.onNodeWithText("Ler em Gazeta Esportiva").assertDoesNotExist()
-        compose.onNodeWithText("Ler mais").performClick()
-        compose.onNodeWithText("Texto completo da matéria, bem maior que o resumo.").assertExists()
+        compose.onNodeWithText("Resumo curto… $SEE_MORE", substring = true).performClick()
+        compose.onNodeWithText("Texto completo da matéria, bem maior que o resumo.", substring = true).assertExists()
         compose.onNodeWithText("Ler em Gazeta Esportiva").assertExists()
-        compose.onNodeWithText("Ler menos").performClick()
-        compose.onNodeWithText("Resumo curto.").assertExists()
+        compose.onNodeWithText(SEE_LESS, substring = true).performClick()
+        compose.onNodeWithText("Resumo curto… $SEE_MORE", substring = true).assertExists()
         assertEquals(1, expandedCalls)
+    }
+
+    @Test fun seeMoreStaysInsideTheThirdLine() {
+        show { NewsCard(article().copy(summary = "O Vasco acertou os detalhes da negociação e aguarda os exames médicos. ".repeat(8)), false, false, {}, {}, {}, {}, {}) }
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithTag("post-text", useUnmergedTree = true).fetchSemanticsNode()
+        compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action!!(results) }
+        assertEquals(3, results.single().lineCount)
+        assertTrue(results.single().layoutInput.text.text.endsWith("… $SEE_MORE"))
+    }
+
+    @Test fun shortVideoTextHasNoSeeMore() {
+        show { NewsCard(article(video = true), false, false, {}, {}, {}, {}, {}) }
+        compose.onNodeWithText(SEE_MORE, substring = true).assertDoesNotExist()
     }
 
     @Test fun videoPlaysInsteadOfLeavingTheApp() {
