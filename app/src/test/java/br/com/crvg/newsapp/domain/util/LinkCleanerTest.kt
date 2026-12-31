@@ -13,7 +13,7 @@ class LinkCleanerTest {
 
     @Test fun removesLinesThatOnlyLeadElsewhere() {
         assertEquals("Texto da notícia.", LinkCleaner.clean("Texto da notícia.\n\nLeia também: Vasco define preço\n\nInstagram: https://instagram.com/x\n\nSiga o canal no WhatsApp"))
-        assertEquals("Resumo da notícia", LinkCleaner.clean("Resumo da notícia [...] Leia mais").removeSuffix(" [..."))
+        assertEquals("Resumo da notícia", LinkCleaner.clean("Resumo da notícia [...] Leia mais"))
     }
 
     @Test fun ordinaryTextIsUntouched() {

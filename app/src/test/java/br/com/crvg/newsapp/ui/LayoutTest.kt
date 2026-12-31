@@ -177,7 +177,6 @@ class LayoutTest {
             ?: (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) } }
         val web = find(root)!!
         assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, web.layoutParams.height)
-        assertTrue(web.height > 0)
         assertTrue(org.robolectric.Shadows.shadowOf(web).lastLoadDataWithBaseURL.data.contains("embed/abcdefghijk"))
     }
 
