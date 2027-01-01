@@ -41,7 +41,7 @@ data class TransferStory(val name: String, val steps: List<Step>, val articleCou
         private val roles = setOf("tecnico", "treinador", "presidente", "diretor", "executivo", "jornalista", "empresario", "comentarista", "narrador", "idolo")
         /** Só estes verbos provam que a primeira palavra do título é o nome de alguém. */
         private val personVerbs = setOf("se", "assina", "chega", "desembarca", "deixa", "despede")
-        private val clauses = Regex("""[;:.]\s|,\s|\s+e\s+(?=(?:negocia|encaminha|anuncia|avança|faz|prepara|acerta|vende|empresta|mira|sonda|tenta|busca|desiste|aguarda|quer|fecha|renova|contrata|libera|recusa)\b)""")
+        private val clauses = Regex("""[;:.]\s|,\s|\s+e\s+(?=(?:negocia|encaminha|anuncia|avança|faz|prepara|acerta|vende|empresta|mira|sonda|tenta|busca|desiste|aguarda|quer|fecha|renova|contrata|libera|recusa|aumenta|chegou|sondou)\b)""")
 
         private class News(val article: NewsArticle, val title: String)
 
@@ -103,12 +103,13 @@ data class TransferStory(val name: String, val steps: List<Step>, val articleCou
         }
 
         private fun progress(stage: Stage) = when (stage) {
-            Stage.MELOU -> 0; Stage.SONDAGEM -> 1; Stage.NEGOCIACAO -> 2; Stage.PROPOSTA, Stage.RECUSADA -> 3; Stage.AVANCADO -> 4; Stage.FECHADO -> 5
+            Stage.MELOU, Stage.NEGADO -> 0; Stage.SONDAGEM -> 1; Stage.NEGOCIACAO -> 2; Stage.PROPOSTA, Stage.RECUSADA -> 3; Stage.AVANCADO -> 4; Stage.FECHADO -> 5
         }
 
         private fun follows(last: Stage, next: Stage): Boolean = when {
             next == Stage.MELOU -> true
             last == Stage.FECHADO -> false
+            next == Stage.NEGADO || last == Stage.NEGADO -> true // Versões se contradizem: mostra as duas, em ordem.
             last == Stage.MELOU -> progress(next) >= 3 // Negócio retomado.
             next == Stage.RECUSADA -> true
             else -> progress(next) > progress(last) || last == Stage.RECUSADA && next == Stage.PROPOSTA

@@ -8,7 +8,7 @@ import br.com.crvg.newsapp.domain.filter.TextNormalizer
  */
 object TransferTracker {
     enum class Direction { CHEGADA, SAIDA, RENOVACAO }
-    enum class Stage { SONDAGEM, NEGOCIACAO, PROPOSTA, RECUSADA, AVANCADO, FECHADO, MELOU }
+    enum class Stage { SONDAGEM, NEGOCIACAO, PROPOSTA, RECUSADA, AVANCADO, FECHADO, MELOU, NEGADO }
     /** Sem etapa, é notícia geral de mercado. Sem direção, o título não deixa claro quem chega ou sai. */
     data class Move(val direction: Direction?, val stage: Stage?)
 
@@ -25,7 +25,11 @@ object TransferTracker {
     private val stages = listOf(
         Stage.MELOU to expression("melou|desist\\w+ d[aeo]|negocio cancelado|negociac(?:ao|oes) (?:encerradas?|frustradas?)|" +
             "encerra\\w* (?:a |as )?(?:negociac(?:ao|oes)|conversas|tratativas)|fim da negociacao|nao vem mais|fora de cogitacao|" +
-            "descarta\\w* (?:a )?(?:contratac(?:ao|oes)|contratar|$POSITION)|perde\\w* (?:a )?(?:disputa|corrida)|leva a melhor|da chapeu|atravessa"),
+            "descarta\\w* (?:a )?(?:contratac(?:ao|oes)|contratar|$POSITION)|perde\\w* (?:a )?(?:disputa|corrida)|leva a melhor|da chapeu|atravessa|" +
+            "nao (?:deve|vai) mais (?:contratar|vender|emprestar|negociar)|nao cheg\\w+ a (?:um )?acordo|sem acordo"),
+        // "Vasco não negocia com Amuzu": a palavra é de negociação, mas a notícia diz o contrário.
+        Stage.NEGADO to expression("nao (?:(?:mais|esta|ha|tem|abriu|fez|faz|pretende|vai|quer|deve|uma|nenhuma) ){0,3}(?:negocia\\w*|sondou|sonda|interesse|$BID|contratar|vender)|" +
+            "nega (?:\\w+ ){0,3}(?:negociac\\w+|interesse|$BID|contratacao|acerto|acordo)|sem (?:negociacao|interesse)"),
         Stage.FECHADO to expression("(?:negocio|acordo|acerto) fechado|contrato assinado|acertado|assin(?:ou|a) (?:com|contrato|pre contrato)|assinou|" +
             "(?:anuncia|anunciou|anunciam|oficializa|oficializou|confirma|confirmou|sacramenta|sela) (?:a |o |as |os )?(?:\\w+ )?$DEAL|e o novo reforco|" +
             "contrata|contratou|fecha com|fechou com|fecha (?:a )?contratacao|vende|vendeu|e vendido|empresta|emprestou|e emprestado|rescinde|rescindiu|" +
@@ -34,7 +38,7 @@ object TransferTracker {
         Stage.AVANCADO to expression("encaminh\\w+|negoci\\w+ avancad\\w+|conversas avancadas|" +
             "avanc\\w+ (?:\\w+ ){0,4}(?:negociac\\w+|conversas|tratativas|contratacao|contratar|acordo|acerto|compra|venda)|" +
             "(?:perto|proximo) de (?:\\w+ )?(?:acert\\w+|fechar|anunciar|contratar|vender|assinar|renovar|ser|um acordo)|detalhes finais|" +
-            "(?:por|faltam|ultimos) detalhes|reta final da negociacao|exames medicos|acordo (?:verbal|por|para contratar|para ter|com o jogador)|" +
+            "(?:por|faltam|ultimos) detalhes|reta final da negociacao|exames medicos|acordo (?:verbal|por|para (?:contratar|ter|fechar)|com o jogador)|" +
             "acert(?:a|ou) (?:a |o |as )?(?:$DEAL|bases|salarios|com)|deve (?:anunciar|assinar|fechar)"),
         Stage.PROPOSTA to expression("propostas?|oferta (?:oficial|por|pelo|de|ao|do|para)|ofertas|oferece\\w*|investida|formaliza"),
         Stage.NEGOCIACAO to expression("negocia|negociam|negociar|negociando|negociac(?:ao|oes)|conversas? (?:com|por|para|pel[oa])|tratativas|" +
@@ -78,6 +82,7 @@ object TransferTracker {
         if (unrelated() || stays()) return null
         val stage = stages.firstOrNull { (_, terms) -> terms() }?.first
         if (stage == null && !general()) return null
+        if (stage == Stage.NEGADO) return if (TextNormalizer.containsPhrase(value, "vasco")) Move(null, stage) else null
         val otherClub = startsWithAnotherClub(value)
         if (otherClub && (stage == Stage.FECHADO || stage == Stage.AVANCADO) && lostTarget()) return Move(Direction.CHEGADA, Stage.MELOU)
         val direction = when {

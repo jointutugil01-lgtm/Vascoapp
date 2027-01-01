@@ -17,6 +17,17 @@ import org.junit.Test
 /** Manchetes reais de dezembro de 2026 e janeiro de 2027, mais variações que já enganaram as regras. */
 class MarketRulesTest {
     private val headlines = listOf(
+        "Vasco não negocia com Amuzu e chegou a sondar o atacante Robert, do Copenhagen" to Move(null, Stage.NEGADO),
+        "Vasco nega interesse em Amuzu" to Move(null, Stage.NEGADO), "Vasco não fez proposta por Amuzu" to Move(null, Stage.NEGADO),
+        "São Paulo muda planos por Adson e encerra conversas com o Vasco" to Move(Direction.SAIDA, Stage.MELOU),
+        "São Paulo desiste de Adson; Vasco e Tricolor divergem" to null,
+        "São Paulo desiste de contratar Adson, do Vasco" to Move(Direction.SAIDA, Stage.MELOU),
+        "São Paulo não deve mais contratar Adson, do Vasco" to Move(Direction.SAIDA, Stage.MELOU),
+        "Vasco vê negociação por Kaio César se complicar e aumenta proposta por Amuzu" to Move(Direction.CHEGADA, Stage.PROPOSTA),
+        "Proposta do Vasco a Amuzu é de R\$ 900 mil mensais de salário mais luvas" to Move(Direction.CHEGADA, Stage.PROPOSTA),
+        "Amuzu já tem acordo para fechar com o Vasco por 3 anos" to Move(Direction.CHEGADA, Stage.AVANCADO),
+        "Contrato de Amuzu com o Grêmio chega ao fim; Vasco tem interesse no jogador" to Move(Direction.CHEGADA, Stage.SONDAGEM),
+        "Adson se reapresenta ao Vasco neste sábado" to null,
         "Vasco prepara nova proposta para contratar o lateral-direito português Dinis Pinto" to Move(Direction.CHEGADA, Stage.PROPOSTA),
         "Além de Kaio César, Vasco negocia a contratação do atacante Amuzu, do Grêmio" to Move(Direction.CHEGADA, Stage.NEGOCIACAO),
         "Vasco avança na negociação para contratar o zagueiro Gabriel Pereira" to Move(Direction.CHEGADA, Stage.AVANCADO),
@@ -125,6 +136,10 @@ class MarketRulesTest {
         assertEquals(listOf("Gabriel Pereira"), TransferStory.names("Vasco tenta zagueiro Gabriel Pereira, mas esbarra em exigência do Copenhagen"))
         assertEquals(listOf("Jair"), TransferStory.names("Jair se despede do Vasco após quatro anos"))
         assertEquals(emptyList<String>(), TransferStory.names("Vasco acerta venda de atacante ao Santos Laguna"))
+    }
+    @Test fun aDenialEntersTheTimeline() {
+        val story = TransferStory.find(listOf(article("a", "Vasco aumenta proposta por Amuzu", 20), article("b", "Vasco não negocia com Amuzu", 3)), now)!!
+        assertEquals(listOf(Stage.PROPOSTA, Stage.NEGADO), story.steps.map { it.stage })
     }
     @Test fun aLonelyRumorDoesNotCloseTheDeal() {
         val story = TransferStory.find(listOf(article("a", "Vasco negocia com Amuzu", 9), article("b", "Vasco fecha com Amuzu", 3, badge = ReliabilityBadge.RUMOR)), now)!!

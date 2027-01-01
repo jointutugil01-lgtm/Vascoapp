@@ -103,12 +103,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Montar o GIF da comemoração
+        if: always()
+        continue-on-error: true
+        run: |
+          pip install --quiet --break-system-packages pillow
+          python3 ferramentas/montar_gif.py app/build/telas/quadros app/build/telas/comemoracao.gif
+
       - name: Publicar imagens das telas
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: telas
-          path: app/build/telas/*.png
+          path: |
+            app/build/telas/*.png
+            app/build/telas/*.gif
           if-no-files-found: ignore
           retention-days: 7
 

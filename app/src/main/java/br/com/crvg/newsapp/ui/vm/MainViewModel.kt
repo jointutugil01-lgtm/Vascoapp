@@ -110,6 +110,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val introRequested = _introRequested.asStateFlow()
     fun replayIntro(show: Boolean) { _introRequested.value = show }
 
+    /** Confetes de teste, pedidos em Ajustes. */
+    private val _testParty = MutableStateFlow(false)
+    val testParty = _testParty.asStateFlow()
+    fun testParty(show: Boolean) { _testParty.value = show }
+
     /** Vitória recente ainda sem festa; cada uma só sai daqui uma vez. */
     fun takeVictory(state: MainUiState): MatchEvent? = container.celebrations.take(state.results, state.now)
 

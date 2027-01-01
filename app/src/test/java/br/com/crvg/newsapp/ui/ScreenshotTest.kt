@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -208,4 +212,17 @@ class ScreenshotTest {
     @Test fun confettiDark() = party(ThemePreset.DARK_HOME, "v53-confetes-negras")
     @Test fun confettiLight() = party(ThemePreset.LIGHT_AWAY, "v53-confetes-brancas")
     @Test fun confettiYellow() = party(ThemePreset.THIRD_KIT, "v53-confetes-amarelas")
+
+    /** Quadros da comemoração com o desenho real do app; o GitHub junta tudo em telas/comemoracao.gif. */
+    @Test fun partyFrames() {
+        var progress by mutableFloatStateOf(0f)
+        show(page = 0) { Home(state.copy(results = listOf(win))); val colors = LocalClubPalette.current.confetti
+            val pieces = remember { confettiPieces(colors, 7) }
+            Canvas(Modifier.fillMaxSize()) { drawConfetti(pieces, progress) } }
+        repeat(FRAMES) { frame ->
+            compose.runOnIdle { progress = frame / (FRAMES - 1f) }
+            save("quadros/%02d".format(frame))
+        }
+    }
+    private companion object { const val FRAMES = 56 }
 }

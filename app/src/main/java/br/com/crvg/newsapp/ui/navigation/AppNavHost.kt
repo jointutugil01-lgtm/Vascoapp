@@ -116,6 +116,7 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
         }
         // Acima de tudo, para a foto ocupar também a área da barra de status.
         photo?.let { PhotoViewer(it) { photo = null } }
+        if (viewModel.testParty.collectAsStateWithLifecycle().value) Confetti(1) { viewModel.testParty(false) }
         victory?.let { Confetti(it.id.hashCode()) { victory = null } }
     }
 }
