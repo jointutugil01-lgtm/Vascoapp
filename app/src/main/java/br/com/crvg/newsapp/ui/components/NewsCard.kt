@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
+import br.com.crvg.newsapp.domain.util.TransferTracker
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import kotlinx.coroutines.launch
 
@@ -42,8 +43,10 @@ fun NewsCard(
     onOpenPhoto: (PhotoRequest) -> Unit,
     onShareError: () -> Unit,
     onHide: () -> Unit,
-    transferStatus: String? = null,
-    startExpanded: Boolean = false
+    stage: TransferTracker.Stage? = null,
+    humor: Boolean = false,
+    startExpanded: Boolean = false,
+    active: Boolean = true
 ) {
     val palette = LocalClubPalette.current
     val context = LocalContext.current
@@ -73,8 +76,7 @@ fun NewsCard(
                         onClickLabel = if (expanded) "Ler menos" else "Ler mais", onClick = toggle)
                     .padding(top = 12.dp)
             ) {
-                if (transferStatus != null) Text("MERCADO  /  $transferStatus", Modifier.padding(bottom = 6.dp), color = palette.accent,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                StoryTag(stage, humor, Modifier.padding(bottom = 8.dp))
                 Text(article.title, color = palette.textPrimary, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold,
                     maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
                     onTextLayout = { if (!expanded && it.hasVisualOverflow) overflows = true })
@@ -92,7 +94,7 @@ fun NewsCard(
             val videoId = if (article.isVideo) ArticleMediaUrl.youtubeId(article.url) else null
             // Sem cantos arredondados: recortar a área do vídeo pode deixar a imagem preta em alguns aparelhos.
             if (playing && videoId != null) YouTubePlayer(videoId,
-                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f))
+                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f), active)
             else if (imageUrl != null || article.isVideo) ArticleMedia(article,
                 Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f).onGloballyPositioned { photoBounds = it.boundsInRoot() }) {
                 when {

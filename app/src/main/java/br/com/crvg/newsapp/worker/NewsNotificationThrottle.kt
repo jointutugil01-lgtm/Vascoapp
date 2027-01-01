@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.worker
 
 import br.com.crvg.newsapp.domain.filter.ArticleDeduplicator
+import br.com.crvg.newsapp.domain.filter.HumorClassifier
 import br.com.crvg.newsapp.domain.filter.NotificationPriorityScorer
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
@@ -23,7 +24,8 @@ object NewsNotificationThrottle {
         articles: List<NewsArticle>, now: Long, lastNotifiedAt: Long, dailyCount: Int, recentTopics: List<NotifiedTopic> = emptyList()
     ): NotificationDecision {
         if (dailyCount >= DAILY_CAP || lastNotifiedAt > 0 && now - lastNotifiedAt < COOLDOWN_MS) return NotificationDecision(null, 0)
-        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS && it.reliability != ReliabilityBadge.RUMOR }
+        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS && it.reliability != ReliabilityBadge.RUMOR &&
+            !HumorClassifier.isHumor(it) }
         val activeTopics = recentTopics.filter { now - it.notifiedAt >= 0 && now - it.notifiedAt < CLUSTER_WINDOW_MS }.map { it.normalizedTitle }
         val scored = recent.map { article ->
             // Notícias iguais já foram reunidas em NewsProcessor, que conta as fontes.

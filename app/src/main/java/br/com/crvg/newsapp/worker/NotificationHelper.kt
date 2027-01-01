@@ -18,6 +18,7 @@ import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.OpenRequest
+import br.com.crvg.newsapp.domain.util.MatchScoreFormatter
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -55,6 +56,15 @@ class NotificationHelper(private val context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail)).setAutoCancel(true)
         builder.setContentIntent(open(OpenRequest.Games))
         return post("match:" + event.id, builder)
+    }
+    fun notifyResult(event: MatchEvent, settings: AppSettings, now: Long): Boolean {
+        val score = MatchScoreFormatter.parse(event) ?: return false
+        if (!allowed(settings, now, MATCH_CHANNEL)) return false
+        val builder = NotificationCompat.Builder(context, MATCH_CHANNEL).setSmallIcon(R.drawable.ic_notification).setSubText(appName)
+            .setContentTitle("Fim de jogo: ${event.homeTeam} ${score.home} × ${score.away} ${event.awayTeam}")
+            .setContentText(event.competition.replace("•", "·")).setAutoCancel(true)
+        builder.setContentIntent(open(OpenRequest.Games))
+        return post("result:" + event.id, builder)
     }
     /** O endereço diferente em cada aviso impede que um toque abra a notícia do outro. */
     private fun open(target: OpenRequest): PendingIntent = PendingIntent.getActivity(context, 0,

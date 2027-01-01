@@ -12,6 +12,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
@@ -19,13 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.domain.model.SyncStatus
-import br.com.crvg.newsapp.domain.util.TransferTracker
+import br.com.crvg.newsapp.domain.util.DecisiveDay
 import br.com.crvg.newsapp.ui.components.FeedHeader
 import br.com.crvg.newsapp.ui.components.PhotoRequest
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
 import br.com.crvg.newsapp.ui.components.FeedHeaderHeight
 import br.com.crvg.newsapp.ui.components.FeedLoadingSkeletons
-import br.com.crvg.newsapp.ui.components.NewsCard
+import br.com.crvg.newsapp.ui.components.MatchDayCard
+import br.com.crvg.newsapp.ui.components.NewsItem
+import br.com.crvg.newsapp.ui.components.ShareActions
+import br.com.crvg.newsapp.ui.components.TransferStoryCard
+import br.com.crvg.newsapp.ui.components.UpdateBanner
+import br.com.crvg.newsapp.ui.components.rememberPlayingVideo
 import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import br.com.crvg.newsapp.ui.vm.MainUiState
@@ -33,6 +39,8 @@ import br.com.crvg.newsapp.ui.vm.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+
+private const val FRESH_STORY_MS = 12L * 60 * 60 * 1000
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,17 +56,19 @@ fun HomeScreen(
     val syncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     // Com letra grande no Android o topo fica mais alto; a lista começa sempre depois dele.
     var headerPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     var showHeader by remember { mutableStateOf(true) }
-    // Um vídeo por vez; sair da aba ou rolar para longe encerra, e voltar mostra a capa de novo.
-    var playingId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(active) { if (!active) playingId = null }
-    LaunchedEffect(listState) {
-        snapshotFlow { playingId?.let { id -> listState.layoutInfo.visibleItemsInfo.any { it.key == id } } }
-            .collect { visible -> if (visible == false) playingId = null }
-    }
+    val playing = rememberPlayingVideo(listState)
+    val update by viewModel.updateBanner.collectAsStateWithLifecycle()
+    val today = state.heroMatch?.takeIf { DecisiveDay.isToday(it, state.now) }
+    // Antes das notícias: o espaço do topo, a versão nova e o jogo do dia.
+    val leading = 1 + (if (update != null) 1 else 0) + (if (today != null) 1 else 0)
+    // A negociação entra como 2ª postagem quando acabou de andar e como 3ª no resto do tempo.
+    val story = state.story?.takeIf { state.articles.isNotEmpty() }
+    val storyIndex = if (story == null) Int.MAX_VALUE else minOf(if (state.now - story.updatedAt < FRESH_STORY_MS) 1 else 2, state.articles.size)
 
     // Veio de um aviso: mostra a notícia já aberta, logo abaixo do topo.
     val request by viewModel.openRequest.collectAsStateWithLifecycle()
@@ -68,10 +78,13 @@ fun HomeScreen(
         val index = state.articles.indexOfFirst { it.id == target.id }
         if (index >= 0) {
             openedId = target.id
-            listState.scrollToItem(index + 1, -maxOf(headerPx, with(density) { FeedHeaderHeight.roundToPx() }))
+            listState.scrollToItem(leading + index + (if (index >= storyIndex) 1 else 0), -maxOf(headerPx, with(density) { FeedHeaderHeight.roundToPx() }))
         } else delay(5_000) // A lista pode estar chegando; se a notícia já saiu do feed, desiste.
         viewModel.openRequestDone(target)
     }
+
+    // Com o cartão do jogo à vista, a pílula do topo repetiria a mesma coisa.
+    val showPill by remember(today == null, leading) { derivedStateOf { today == null || listState.firstVisibleItemIndex >= leading } }
 
     LaunchedEffect(listState) {
         var previousPosition = 0
@@ -91,6 +104,15 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item(key = "header_space") { Spacer(Modifier.height(maxOf(FeedHeaderHeight + 1.dp, with(density) { headerPx.toDp() }))) }
+                update?.let { new ->
+                    item(key = "update") {
+                        UpdateBanner(new.version, onDownload = { ShareActions.openOriginal(context, new.url) }, onDismiss = { viewModel.dismissUpdate(new) },
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+                    }
+                }
+                if (today != null) item(key = "match_day") {
+                    MatchDayCard(today, state.now, onOpenGames, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+                }
                 if (state.articles.isEmpty()) {
                     if (syncing) item { FeedLoadingSkeletons() }
                     else item {
@@ -100,37 +122,21 @@ fun HomeScreen(
                         }
                     }
                 }
-                items(state.articles, key = { it.id }) { article ->
-                    val transferStage = remember(article.title, article.summary) { TransferTracker.classify(article.title + " " + article.summary) }
-                    NewsCard(
-                        article = article,
-                        loadingFullText = article.id in state.loadingArticles,
-                        playing = playingId == article.id,
-                        startExpanded = openedId == article.id,
-                        onExpand = { openedId = null; viewModel.expandArticle(article) },
-                        onPlay = { playingId = article.id },
-                        onOpenPhoto = onOpenPhoto,
-                        onShareError = { viewModel.showMessage("Não há aplicativo disponível para compartilhar.") },
-                        onHide = {
-                            viewModel.dismissNews(article.id) {
-                                scope.launch {
-                                    val result = snackbar.showSnackbar(
-                                        message = "Notícia ocultada",
-                                        actionLabel = "Desfazer",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) viewModel.restoreNews(article.id)
-                                }
-                            }
-                        },
-                        transferStatus = transferStage?.name?.replace("AVANCADO", "AVANÇADO")
-                    )
+                fun news(from: Int, to: Int) = items(state.articles.subList(from, to), key = { it.id }) { article ->
+                    NewsItem(article, article.id in state.loadingArticles, viewModel, snackbar, scope, playing, active, onOpenPhoto,
+                        startExpanded = openedId == article.id, onExpand = { openedId = null })
                 }
+                val split = minOf(storyIndex, state.articles.size)
+                news(0, split)
+                if (story != null) item(key = "transfer_story") {
+                    TransferStoryCard(story, onOpen = { viewModel.open(OpenRequest.Article(it.id)) })
+                }
+                news(split, state.articles.size)
             }
         }
 
         AnimatedVisibility(showHeader, Modifier.align(Alignment.TopCenter)) {
-            Box(Modifier.onSizeChanged { headerPx = it.height }) { FeedHeader(state.heroMatch, state.settings, syncing, state.now, onOpenGames) }
+            Box(Modifier.onSizeChanged { headerPx = it.height }) { FeedHeader(state.heroMatch.takeIf { showPill }, state.settings, syncing, state.now, onOpenGames) }
         }
 
         AnimatedVisibility(

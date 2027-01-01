@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import br.com.crvg.newsapp.data.local.CompetitionTable
 import br.com.crvg.newsapp.data.local.GameFile
+import br.com.crvg.newsapp.data.local.KnockoutPath
+import br.com.crvg.newsapp.domain.util.ClubWikiTitles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,8 @@ class GameRepository(
     private var current: GameFile? = null
     private val _tables = MutableStateFlow<List<CompetitionTable>>(emptyList())
     val tables: StateFlow<List<CompetitionTable>> = _tables.asStateFlow()
+    private val _paths = MutableStateFlow<List<KnockoutPath>>(emptyList())
+    val paths: StateFlow<List<KnockoutPath>> = _paths.asStateFlow()
 
     suspend fun load() = withContext(Dispatchers.IO) { mutex.withLock { loadLocal() } }
 
@@ -68,9 +72,11 @@ class GameRepository(
 
     private suspend fun apply(file: GameFile) {
         if (file == current) return
+        ClubWikiTitles.extra = file.crestPages
         matches.replaceAll(file.matches)
         current = file
         _tables.value = file.tables
+        _paths.value = file.paths
     }
 
     private fun download(): String {

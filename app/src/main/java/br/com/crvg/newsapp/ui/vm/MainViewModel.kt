@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import br.com.crvg.newsapp.data.repository.AppUpdate
 import br.com.crvg.newsapp.di.AppContainer
 import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.MatchEvent
@@ -14,6 +15,7 @@ import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.domain.util.NewsFeedRanking
+import br.com.crvg.newsapp.domain.util.TransferStory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +37,7 @@ data class MainUiState(
     val upcoming: List<MatchEvent> = emptyList(),
     val heroMatch: MatchEvent? = null,
     val results: List<MatchEvent> = emptyList(),
+    val story: TransferStory? = null,
     val sources: List<NewsSource> = emptyList(),
     val settings: AppSettings = AppSettings(),
     val now: Long = System.currentTimeMillis(),
@@ -67,6 +70,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             upcoming = games.second,
             heroMatch = heroMatch,
             results = games.third,
+            story = TransferStory.find(articles, games.first),
             sources = sources,
             settings = settings,
             now = games.first
@@ -95,6 +99,14 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     val tables = container.games.tables
+    val paths = container.games.paths
+
+    val update = container.updates.available
+    val updateBanner = container.updates.banner.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun dismissUpdate(update: AppUpdate) = container.updates.dismiss(update)
+
+    /** Vitória recente ainda sem festa; cada uma só sai daqui uma vez. */
+    fun takeVictory(state: MainUiState): MatchEvent? = container.celebrations.take(state.results, state.now)
 
     val isSyncing = container.scheduler.observeSyncRunning()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -121,12 +133,15 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Chamado ao abrir o app ou voltar para ele. A sincronização de notícias também baixa os jogos. */
     fun refreshIfStale() {
+        viewModelScope.launch { container.updates.check() }
         viewModelScope.launch {
             try {
+                container.resultAlerts.markAllSeen()
                 val settings = container.settings.get()
                 val lastGoodSync = if (settings.lastSyncStatus == SyncStatus.FAILED) 0L else settings.lastSyncEpochMs
                 if (container.scheduler.syncIfStale(lastGoodSync)) return@launch
                 if (container.games.refresh()) container.matchAlarms.scheduleUpcoming()
+                container.resultAlerts.markAllSeen()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -4,9 +4,12 @@ Aplicativo Android para notícias e alertas de jogos do Vasco. Roda inteiro no a
 
 ## Instalar uma versão nova
 
+Versão pronta, para qualquer pessoa: abra [a última versão](https://github.com/jointutugil01-lgtm/Vascoapp/releases/latest) no celular, baixe o arquivo `.apk` e confirme a instalação (Android 8.0 ou superior). Da v5.2 em diante, o próprio app avisa quando sai uma nova. Cada versão que chega à `main` é publicada ali sozinha.
+
+Versão em teste, antes de ir para a `main`:
+
 1. Na aba **Actions** do GitHub, abra a execução mais recente de **Build APK**.
 2. Em **Artifacts**, baixe `Colina_News_v…` e extraia o APK.
-3. Abra o arquivo no Android 8.0 ou superior e confirme a instalação.
 
 A versão instala por cima da anterior, sem perder dados, desde que as duas tenham a assinatura fixa. Se o nome do arquivo terminar em `SEM_ASSINATURA_FIXA`, os secrets abaixo não estão configurados.
 

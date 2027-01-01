@@ -3,6 +3,7 @@ package br.com.crvg.newsapp.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import br.com.crvg.newsapp.domain.model.ThemePreset
+import br.com.crvg.newsapp.domain.util.TransferTracker
 
 data class ClubPalette(
     val bg: Color, val surface: Color, val surfaceElevated: Color, val border: Color,
@@ -17,6 +18,24 @@ val ClubPalette.textBody: Color get() = lerp(textSecondary, textPrimary, 0.75f)
 
 /** Selo do clube. No tema escuro, o vermelho da camisa não tem contraste para letras pequenas. */
 val ClubPalette.official: Color get() = if (isDark) Color(0xFFFF5263) else accent
+
+/** Cada etapa da negociação tem sua cor; sondagem é neutra, porque ainda não diz nada. */
+fun ClubPalette.stage(stage: TransferTracker.Stage): Color = when (stage) {
+    TransferTracker.Stage.SONDAGEM -> textSecondary
+    TransferTracker.Stage.PROPOSTA -> if (isDark) Color(0xFF6FB1FF) else Color(0xFF0A5FB4)
+    TransferTracker.Stage.AVANCADO -> if (isDark) Color(0xFFFFC24D) else Color(0xFF7A4A00)
+    TransferTracker.Stage.FECHADO -> if (isDark) Color(0xFF30D158) else Color(0xFF12663A)
+    TransferTracker.Stage.MELOU -> if (isDark) Color(0xFFFF5263) else Color(0xFFB3102A)
+}
+
+val ClubPalette.humor: Color get() = if (isDark) Color(0xFFC9A0FF) else Color(0xFF7A3DB8)
+
+/** Papel picado neutro, sempre um tom distante do fundo. Os poucos vermelhos entram em Confetti. */
+val ClubPalette.confetti: List<Color> get() = when {
+    isDark -> listOf(Color(0xFFE5E5E5), Color(0xFF9B9B9B), Color(0xFF6A6A70))
+    bg == Color.White -> listOf(Color(0xFF0F1419), Color(0xFF6B7A86), Color(0xFF9AA6B0))
+    else -> listOf(Color(0xFF1A170E), Color(0xFF8A7A3C), Color(0xFFAA9752))
+}
 
 object ClubColorPalettes {
     val ptbrRed = Color(0xFFC8102E)

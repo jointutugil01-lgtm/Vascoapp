@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +18,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -33,13 +36,20 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.data.local.DefaultSources
+import br.com.crvg.newsapp.domain.util.TransferStory
+import br.com.crvg.newsapp.domain.util.TransferTracker
 import br.com.crvg.newsapp.ui.components.SEE_MORE
+import br.com.crvg.newsapp.ui.components.confettiPieces
+import br.com.crvg.newsapp.ui.components.drawConfetti
 import br.com.crvg.newsapp.ui.navigation.ClubBottomBar
 import br.com.crvg.newsapp.ui.screen.HomeScreen
 import br.com.crvg.newsapp.ui.screen.MatchesScreen
+import br.com.crvg.newsapp.ui.screen.SearchScreen
+import br.com.crvg.newsapp.ui.screen.WelcomeScreen
 import br.com.crvg.newsapp.ui.screen.SettingsScreen
 import br.com.crvg.newsapp.ui.theme.AppTheme
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
+import br.com.crvg.newsapp.ui.theme.confetti
 import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 import org.junit.Assert.assertTrue
@@ -132,20 +142,63 @@ class ScreenshotTest {
         save("noticias-vazia")
     }
 
-    @Test fun matches() { show(page = 1) { MatchesScreen(state, games.tables) }; save("jogos-proximos") }
-    @Test fun matchesLargeFont() { show(fontScale = 1.3f, page = 1) { MatchesScreen(state, games.tables) }; save("jogos-letra-grande") }
+    @Test fun matches() { show(page = 2) { MatchesScreen(state, games.tables) }; save("jogos-proximos") }
+    @Test fun matchesLargeFont() { show(fontScale = 1.3f, page = 2) { MatchesScreen(state, games.tables) }; save("jogos-letra-grande") }
     @Test fun matchesWithoutTime() {
-        show(ThemePreset.LIGHT_AWAY, page = 1) { MatchesScreen(state.copy(upcoming = state.upcoming.filter { !it.hasTime }), games.tables) }; save("jogos-sem-horario")
+        show(ThemePreset.LIGHT_AWAY, page = 2) { MatchesScreen(state.copy(upcoming = state.upcoming.filter { !it.hasTime }), games.tables) }; save("jogos-sem-horario")
     }
-    @Test fun results() { show(page = 1) { MatchesScreen(state, games.tables) }; compose.onNodeWithText("Resultados").performClick(); save("jogos-resultados") }
-    @Test fun table() { show(page = 1) { MatchesScreen(state, games.tables) }; compose.onNodeWithText("Tabela").performClick(); save("tabela-carioca") }
+    @Test fun results() { show(page = 2) { MatchesScreen(state, games.tables) }; compose.onNodeWithText("Resultados").performClick(); save("jogos-resultados") }
+    @Test fun table() { show(page = 2) { MatchesScreen(state, games.tables) }; compose.onNodeWithText("Tabela").performClick(); save("tabela-carioca") }
     @Test fun tableYellowLargeFont() {
-        show(ThemePreset.THIRD_KIT, 1.3f, 1) { MatchesScreen(state, games.tables) }
+        show(ThemePreset.THIRD_KIT, 1.3f, 2) { MatchesScreen(state, games.tables) }
         compose.onNodeWithText("Tabela").performClick(); compose.onNodeWithText("Brasileirão").performClick(); save("tabela-brasileirao-letra-grande")
     }
-    @Test fun settings() { show(page = 2) { SettingsScreen(state, viewModel, true) }; save("ajustes") }
+    @Test fun settings() { show(page = 3) { SettingsScreen(state, viewModel, true) }; save("ajustes") }
     @Test fun settingsSources() {
-        show(ThemePreset.LIGHT_AWAY, page = 2) { SettingsScreen(state, viewModel, true) }
+        show(ThemePreset.LIGHT_AWAY, page = 3) { SettingsScreen(state, viewModel, true) }
         compose.onNodeWithText("Fontes de notícias").performClick(); save("ajustes-fontes")
     }
+
+    // v5.2
+    private val derby = games.matches.first { it.id == "carioca-2027-r1" }.copy(opponent = "Flamengo", venue = "Maracanã", kickoffEpochMs = now + 4 * 3_600_000)
+    private val story = TransferStory("Marino Hinestroza", listOf(
+        TransferStory.Step(TransferTracker.Stage.SONDAGEM, article(11, "Vasco sonda situação de Marino Hinestroza", "", "jogada10-vasco", 90)),
+        TransferStory.Step(TransferTracker.Stage.PROPOSTA, article(12, "Vasco faz proposta por Marino Hinestroza e espera resposta do clube colombiano", "", "netvasco", 40)),
+        TransferStory.Step(TransferTracker.Stage.AVANCADO, article(13, "Vasco encaminha contratação de Marino Hinestroza", "", "ge-vasco", 3))), 5)
+
+    @Test fun homeTimeline() { show(page = 0) { Home(state.copy(story = story, articles = state.articles.drop(1))) }; save("v52-linha-do-tempo") }
+    @Test fun homeTimelineYellow() { show(ThemePreset.THIRD_KIT, page = 0) { Home(state.copy(story = story, articles = state.articles.drop(1))) }; save("v52-linha-do-tempo-amarela") }
+    @Test fun homeMatchDay() {
+        show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = state.heroMatch!!.copy(kickoffEpochMs = now + 4 * 3_600_000))) }; save("v52-dia-de-jogo")
+    }
+    @Test fun homeDerby() { show(page = 0) { Home(state.copy(heroMatch = derby)) }; save("v52-classico") }
+    @Test fun homeDerbyLight() { show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = derby)) }; save("v52-classico-claro") }
+    @Test fun homeHumor() {
+        show(page = 0) { Home(state.copy(articles = listOf(article(21, "Torcida do Vasco não perdoa e faz memes com derrota do rival", "Redes sociais foram tomadas por brincadeiras.", "netvasco", 1)) + state.articles)) }
+        save("v52-humor")
+    }
+    @Test fun search() {
+        show(page = 1) { SearchScreen(state, viewModel, SnackbarHostState(), true) {} }
+        compose.onNodeWithTag("search-field").performTextInput("copinha")
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 notícia").fetchSemanticsNodes().isNotEmpty() }
+        save("v52-busca")
+    }
+    @Test fun searchEmpty() { show(ThemePreset.LIGHT_AWAY, page = 1) { SearchScreen(state, viewModel, SnackbarHostState(), true) {} }; save("v52-busca-vazia") }
+    @Test fun cup() {
+        show(page = 2) { MatchesScreen(state, games.tables, games.paths) }
+        compose.onNodeWithText("Tabela").performClick(); compose.onNodeWithText("Copa do Brasil").performClick(); save("v52-copa-do-brasil")
+    }
+    @Test fun welcome() {
+        show(page = 0) { WelcomeScreen(AppSettings(), {}, { _, _ -> }, {}, asksPermission = true) }
+        save("v52-abertura-1"); compose.onNodeWithText("Continuar").performClick(); save("v52-abertura-2")
+    }
+    private fun party(preset: ThemePreset, name: String) {
+        show(preset, page = 0) { Home(); val colors = LocalClubPalette.current.confetti
+            Canvas(Modifier.fillMaxSize()) { drawConfetti(confettiPieces(colors, 7), 0.5f) } }
+        save(name)
+    }
+    @Test fun confettiDark() = party(ThemePreset.DARK_HOME, "v52-confetes-negras")
+    @Test fun confettiLight() = party(ThemePreset.LIGHT_AWAY, "v52-confetes-brancas")
+    @Test fun confettiYellow() = party(ThemePreset.THIRD_KIT, "v52-confetes-amarelas")
 }

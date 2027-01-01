@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +52,7 @@ import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 
 private enum class SettingsPage(val title: String) { MAIN("Ajustes"), NOTIFICATIONS("Notificações"), QUIET("Horário silencioso"), SOURCES("Fontes de notícias"), ABOUT("Sobre") }
-private val notifiable = listOf(NewsCategory.PROFISSIONAL, NewsCategory.BASE, NewsCategory.FEMININO, NewsCategory.FUTSAL, NewsCategory.AREIA)
+internal val notifiable = listOf(NewsCategory.PROFISSIONAL, NewsCategory.BASE, NewsCategory.FEMININO, NewsCategory.FUTSAL, NewsCategory.AREIA)
 private const val PROJECT_URL = "https://github.com/jointutugil01-lgtm/Vascoapp"
 
 @Composable
@@ -84,6 +85,8 @@ private fun MainPage(state: MainUiState, viewModel: MainViewModel, open: (Settin
     val notificationsOn = rememberNotificationsEnabled()
     val chosen = notifiable.filter { it in settings.notifyCategories }
     val activeSources = state.sources.count { it.enabled }
+    val context = LocalContext.current
+    val update by viewModel.update.collectAsStateWithLifecycle()
     LazyColumn(contentPadding = PaddingValues(bottom = floatingBarBottomPadding())) {
         item { GroupTitle("Aparência") }
         item {
@@ -111,6 +114,7 @@ private fun MainPage(state: MainUiState, viewModel: MainViewModel, open: (Settin
             LinkRow(Icons.Outlined.Newspaper, "Fontes de notícias", "$activeSources de ${state.sources.size} ativas") { open(SettingsPage.SOURCES) }
         }
         item { GroupTitle("Aplicativo") }
+        update?.let { item { LinkRow(Icons.Outlined.SystemUpdate, "Atualizar o app", "Versão ${it.version} disponível") { ShareActions.openOriginal(context, it.url) } } }
         item { LinkRow(Icons.Outlined.Info, "Sobre", "Versão ${BuildConfig.VERSION_NAME}") { open(SettingsPage.ABOUT) } }
     }
 }
@@ -127,7 +131,7 @@ private fun NotificationsPage(state: MainUiState, viewModel: MainViewModel) {
         items(notifiable) { category ->
             SwitchRow(category.label(), null, category in state.settings.notifyCategories, enabled) { viewModel.setNotification(category, it) }
         }
-        item { Note("Os jogos do Vasco são avisados uma hora antes, com qualquer categoria escolhida.") }
+        item { Note("Os jogos do Vasco são avisados uma hora antes e, quando o placar sai, no fim. Vale para qualquer categoria escolhida.") }
     }
 }
 
@@ -213,7 +217,7 @@ private fun openNotificationSettings(context: Context) {
 }
 
 @Composable
-private fun ThemeOption(preset: ThemePreset, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ThemeOption(preset: ThemePreset, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalClubPalette.current
     val theme = ClubColorPalettes.forPreset(preset)
     Column(modifier.selectable(selected, role = Role.RadioButton, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,7 +273,7 @@ private fun LinkRow(icon: ImageVector, title: String, detail: String, onClick: (
 }
 
 @Composable
-private fun SwitchRow(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(checked, enabled, Role.Switch, onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         RowText(title, detail, Modifier.weight(1f).alpha(if (enabled) 1f else 0.5f))

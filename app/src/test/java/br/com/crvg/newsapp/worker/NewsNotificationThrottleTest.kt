@@ -50,6 +50,12 @@ class NewsNotificationThrottleTest {
         assertEquals("2027-01-14", NewsNotificationThrottle.dayKey(beforeMidnight + 1_000))
     }
 
+    @Test fun jokesNeverNotify() {
+        val now = 20_000_000L
+        val joke = article("meme", "Vasco anuncia reforço e torcida faz memes", now - 10_000).copy(sourceCount = 3)
+        assertNull(NewsNotificationThrottle.select(listOf(joke), now, 0, 0).article)
+    }
+
     @Test fun isolatedRumorCannotTriggerNotification() {
         val now = 20_000_000L
         val rumor = article("rumor", "Vasco negocia reforço", now - 10_000).copy(reliability = ReliabilityBadge.RUMOR)

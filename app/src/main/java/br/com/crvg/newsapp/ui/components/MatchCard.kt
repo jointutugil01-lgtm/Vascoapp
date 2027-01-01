@@ -68,7 +68,7 @@ fun MatchCard(match: MatchEvent, modifier: Modifier = Modifier, finished: Boolea
 private fun Team(name: String, isVasco: Boolean, modifier: Modifier) {
     val p = LocalClubPalette.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ClubCrest(name, isVasco, size = 48.dp)
+        ClubCrest(name, isVasco, size = 48.dp, flipped = DecisiveDay.isUpsideDown(name))
         Text(name, Modifier.testTag("team-name"), color = p.textPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

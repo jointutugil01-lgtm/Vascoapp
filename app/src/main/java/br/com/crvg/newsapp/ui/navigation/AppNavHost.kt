@@ -8,9 +8,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material3.*
@@ -22,8 +24,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.OpenRequest
 import br.com.crvg.newsapp.ui.components.BottomBarHeight
+import br.com.crvg.newsapp.ui.components.Confetti
 import br.com.crvg.newsapp.ui.components.PhotoRequest
 import br.com.crvg.newsapp.ui.components.PhotoViewer
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
@@ -36,9 +40,15 @@ import kotlinx.coroutines.launch
 private data class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 private val tabs = listOf(
     Tab("Notícias", Icons.Outlined.Newspaper, Icons.Filled.Newspaper),
+    Tab("Buscar", Icons.Outlined.Search, Icons.Filled.Search),
     Tab("Jogos", Icons.Outlined.SportsSoccer, Icons.Filled.SportsSoccer),
     Tab("Ajustes", Icons.Outlined.Settings, Icons.Filled.Settings)
 )
+
+private const val NEWS = 0
+private const val SEARCH = 1
+private const val GAMES = 2
+private const val SETTINGS = 3
 
 /** Presa à borda e acima dos botões do aparelho, que ficam numa faixa só deles. */
 @Composable
@@ -75,23 +85,27 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
     val request by viewModel.openRequest.collectAsStateWithLifecycle()
     LaunchedEffect(request) {
         when (val target = request) {
-            is OpenRequest.Article -> { photo = null; pager.scrollToPage(0) }
-            OpenRequest.Games -> { photo = null; pager.scrollToPage(1); viewModel.openRequestDone(target!!) }
+            is OpenRequest.Article -> { photo = null; pager.scrollToPage(NEWS) }
+            OpenRequest.Games -> { photo = null; pager.scrollToPage(GAMES); viewModel.openRequestDone(target!!) }
             null -> Unit
         }
     }
-    BackHandler(enabled = pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
+    var victory by remember { mutableStateOf<MatchEvent?>(null) }
+    LaunchedEffect(state.results) { viewModel.takeVictory(state)?.let { victory = it } }
+    BackHandler(enabled = pager.currentPage != NEWS) { scope.launch { pager.animateScrollToPage(NEWS) } }
     Box(Modifier.fillMaxSize()) {
         Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), snackbarHost = {
             SnackbarHost(snackbar, Modifier.padding(bottom = floatingBarBottomPadding()))
         }) { padding ->
             Box(Modifier.fillMaxSize().statusBarsPadding().padding(padding).consumeWindowInsets(padding)) {
-                HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { page -> page }, beyondViewportPageCount = 1) { page ->
+                // Todas as abas ficam vivas: cada uma volta como estava, inclusive com o vídeo no mesmo ponto.
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { page -> page }, beyondViewportPageCount = tabs.size - 1) { page ->
                     when (page) {
-                        0 -> HomeScreen(state, viewModel, snackbar, active = pager.currentPage == 0, onOpenPhoto = { photo = it },
-                            onOpenGames = { scope.launch { pager.animateScrollToPage(1) } })
-                        1 -> MatchesScreen(state, viewModel.tables.collectAsStateWithLifecycle().value)
-                        2 -> SettingsScreen(state, viewModel, active = pager.currentPage == 2)
+                        NEWS -> HomeScreen(state, viewModel, snackbar, active = pager.currentPage == NEWS, onOpenPhoto = { photo = it },
+                            onOpenGames = { scope.launch { pager.animateScrollToPage(GAMES) } })
+                        SEARCH -> SearchScreen(state, viewModel, snackbar, active = pager.currentPage == SEARCH, onOpenPhoto = { photo = it })
+                        GAMES -> MatchesScreen(state, viewModel.tables.collectAsStateWithLifecycle().value, viewModel.paths.collectAsStateWithLifecycle().value)
+                        SETTINGS -> SettingsScreen(state, viewModel, active = pager.currentPage == SETTINGS)
                         else -> Unit
                     }
                 }
@@ -102,5 +116,6 @@ fun AppNavHost(viewModel: MainViewModel, state: MainUiState) {
         }
         // Acima de tudo, para a foto ocupar também a área da barra de status.
         photo?.let { PhotoViewer(it) { photo = null } }
+        victory?.let { Confetti(it.id.hashCode()) { victory = null } }
     }
 }

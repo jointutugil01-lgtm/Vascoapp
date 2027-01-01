@@ -33,7 +33,12 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.FeedHeader
+import br.com.crvg.newsapp.domain.util.TransferStory
+import br.com.crvg.newsapp.domain.util.TransferTracker
+import br.com.crvg.newsapp.ui.components.KnockoutPathView
 import br.com.crvg.newsapp.ui.components.MatchCard
+import br.com.crvg.newsapp.ui.components.MatchDayCard
+import br.com.crvg.newsapp.ui.components.TransferStoryCard
 import br.com.crvg.newsapp.ui.components.NewsCard
 import br.com.crvg.newsapp.ui.components.SEE_LESS
 import br.com.crvg.newsapp.ui.components.SEE_MORE
@@ -199,8 +204,34 @@ class LayoutTest {
         assertTrue(org.robolectric.Shadows.shadowOf(web).lastLoadDataWithBaseURL.data.contains("embed/abcdefghijk"))
     }
 
+    private fun checkMatchDay(match: br.com.crvg.newsapp.domain.model.MatchEvent, title: String, fontScale: Float) {
+        show(fontScale) { MatchDayCard(match, match.kickoffEpochMs - 3 * 3_600_000, {}) }
+        compose.onNodeWithText(title, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("em 3 h", useUnmergedTree = true).assertExists()
+        listOf("day-title", "day-status", "day-time", "day-team").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
+    }
+    @Test fun matchDayFitsWithLargeFont() = checkMatchDay(games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(dateLabel = null), "HOJE TEM VASCO", 1.3f)
+    @Test fun derbyDayFitsWithLargeFont() = checkMatchDay(games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(opponent = "Fluminense", dateLabel = null), "DIA DE CLÁSSICO", 1.3f)
+
+    @Test fun timelineOpensTheStoryOfEachStep() {
+        var opened = ""
+        val first = article().copy(id = "a", title = "Vasco faz proposta por Hinestroza"); val second = article().copy(id = "b", title = "Vasco assina com Hinestroza")
+        show { TransferStoryCard(TransferStory("Hinestroza", listOf(TransferStory.Step(TransferTracker.Stage.PROPOSTA, first),
+            TransferStory.Step(TransferTracker.Stage.FECHADO, second)), 2), { opened = it.id }) }
+        compose.onNodeWithText("A negociação por Hinestroza").assertExists()
+        compose.onNodeWithText("Vasco faz proposta por Hinestroza").performClick()
+        assertEquals("a", opened)
+    }
+
+    @Test fun knockoutPathShowsEveryPhase() {
+        val path = games.paths.first { it.competition == "Copa do Brasil" }
+        show { KnockoutPathView(path) }
+        path.phases.forEach { compose.onNodeWithText(it.name).assertExists() }
+        compose.onAllNodesWithTag("phase-name").assertNotCut()
+    }
+
     @Test fun bottomBarShowsLabels() {
         show { ClubBottomBar(0) {} }
-        listOf("Notícias", "Jogos", "Ajustes").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("Notícias", "Buscar", "Jogos", "Ajustes").forEach { compose.onNodeWithText(it).assertExists() }
     }
 }

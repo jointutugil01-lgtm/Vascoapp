@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import br.com.crvg.newsapp.data.local.ClubNewsDatabase
 import br.com.crvg.newsapp.data.remote.OfflineReaderExtractor
 import br.com.crvg.newsapp.data.remote.RssFetcher
+import br.com.crvg.newsapp.data.repository.CelebrationRepository
 import br.com.crvg.newsapp.data.repository.GameRepository
 import br.com.crvg.newsapp.data.repository.MatchRepository
 import br.com.crvg.newsapp.data.repository.NewsProcessor
@@ -13,12 +14,14 @@ import br.com.crvg.newsapp.data.repository.NewsRepository
 import br.com.crvg.newsapp.data.repository.RemoteImageRepository
 import br.com.crvg.newsapp.data.repository.SettingsRepository
 import br.com.crvg.newsapp.data.repository.SourceRepository
+import br.com.crvg.newsapp.data.repository.UpdateRepository
 import br.com.crvg.newsapp.domain.filter.MutedKeywordsFilter
 import br.com.crvg.newsapp.worker.AdaptiveSyncScheduler
 import br.com.crvg.newsapp.worker.NewsAlertDispatcher
 import br.com.crvg.newsapp.worker.NotificationHelper
 import br.com.crvg.newsapp.worker.MatchAlarmScheduler
 import br.com.crvg.newsapp.worker.MatchAlertDispatcher
+import br.com.crvg.newsapp.worker.ResultAlertDispatcher
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -57,6 +60,9 @@ class AppContainer(context: Context) {
     val settings by lazy { SettingsRepository(database) }
     val notifications by lazy { NotificationHelper(appContext) }
     val newsAlerts by lazy { NewsAlertDispatcher(appContext, settings, notifications) }
+    val resultAlerts by lazy { ResultAlertDispatcher(appContext, matches, settings, notifications) }
+    val celebrations by lazy { CelebrationRepository(appContext) }
+    val updates by lazy { UpdateRepository(appContext, client) }
     val matchAlerts by lazy { MatchAlertDispatcher(matches, settings, notifications) }
     val matchAlarms by lazy { MatchAlarmScheduler(appContext, matches) }
     val scheduler by lazy { AdaptiveSyncScheduler(appContext, matches) }

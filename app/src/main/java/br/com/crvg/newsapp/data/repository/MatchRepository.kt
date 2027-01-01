@@ -37,6 +37,8 @@ class MatchRepository(database: ClubNewsDatabase) {
         dao.releasePreMatch(id)
     }
 
+    suspend fun finished(): List<MatchEvent> = dao.getAll().filter { it.scoreSummary != null }.map { it.toDomain() }
+
     companion object {
         /** Jogo passado sem placar some depois deste prazo. */
         const val RESULT_WAIT_MS = 3L * 24 * 60 * 60 * 1000
