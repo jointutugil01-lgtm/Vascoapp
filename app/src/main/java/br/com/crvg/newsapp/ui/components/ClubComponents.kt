@@ -1,12 +1,24 @@
 package br.com.crvg.newsapp.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
@@ -28,24 +40,44 @@ fun ReliabilityLabel(badge: ReliabilityBadge) {
     Tag(badge.name, color)
 }
 
-fun TransferTracker.Stage.label(): String = if (this == TransferTracker.Stage.AVANCADO) "AVANÇADO" else name
+fun TransferTracker.Stage.label(): String = when (this) {
+    TransferTracker.Stage.NEGOCIACAO -> "NEGOCIANDO"
+    TransferTracker.Stage.RECUSADA -> "RECUSADA"
+    TransferTracker.Stage.AVANCADO -> "AVANÇADO"
+    else -> name
+}
 
-/** Selo de mercado (cor da etapa) ou de humor, acima do título. */
+fun TransferTracker.Direction.label(): String = when (this) {
+    TransferTracker.Direction.CHEGADA -> "CHEGADA"
+    TransferTracker.Direction.SAIDA -> "SAÍDA"
+    TransferTracker.Direction.RENOVACAO -> "RENOVAÇÃO"
+}
+
+/** Entra, sai ou fica: dá para saber pelo desenho, sem ler. */
+val TransferTracker.Direction?.icon: ImageVector get() = when (this) {
+    TransferTracker.Direction.CHEGADA -> Icons.AutoMirrored.Filled.CallReceived
+    TransferTracker.Direction.SAIDA -> Icons.AutoMirrored.Filled.CallMade
+    TransferTracker.Direction.RENOVACAO -> Icons.Filled.Autorenew
+    null -> Icons.Filled.SwapHoriz
+}
+
+/** Selo acima do título: humor, ou o mercado com a direção no desenho e a etapa na cor. */
 @Composable
-fun StoryTag(stage: TransferTracker.Stage?, humor: Boolean, modifier: Modifier = Modifier) {
+fun StoryTag(move: TransferTracker.Move?, humor: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalClubPalette.current
-    if (humor) Tag("HUMOR", palette.humor, modifier) else if (stage != null) Tag("MERCADO  /  ${stage.label()}", palette.stage(stage), modifier)
+    if (humor) return Tag("HUMOR", palette.humor, modifier)
+    if (move == null) return
+    val parts = listOfNotNull(move.direction?.label(), move.stage?.label())
+    Tag(if (parts.size == 2) parts.joinToString("  /  ") else (listOf("MERCADO") + parts).joinToString("  /  "),
+        move.stage?.let { palette.stage(it) } ?: palette.textSecondary, modifier, move.direction.icon)
 }
 
 @Composable
-fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
+fun Tag(text: String, color: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     Surface(modifier, shape = CircleShape, color = color.copy(alpha = 0.10f)) {
-        Text(
-            text = text,
-            color = color,
-            fontWeight = FontWeight.SemiBold,
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (icon != null) Icon(icon, null, Modifier.size(13.dp), tint = color)
+            Text(text, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
     }
 }

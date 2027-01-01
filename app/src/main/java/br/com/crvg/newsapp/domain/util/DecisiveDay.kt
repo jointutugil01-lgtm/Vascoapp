@@ -26,6 +26,13 @@ object DecisiveDay {
         return ours.toInt() > theirs.toInt()
     }
 
+    /** A última partida, se foi vitória e ainda é assunto: fica no topo do feed por dois dias ou até o dia do próximo jogo. */
+    fun freshVictory(results: List<MatchEvent>, next: MatchEvent?, now: Long): MatchEvent? =
+        results.filter { it.scoreSummary != null }.maxByOrNull { it.kickoffEpochMs }
+            ?.takeIf { vascoWon(it) && now - it.estimatedEndEpochMs < VICTORY_MS && (next == null || !isToday(next, now)) }
+
+    private const val VICTORY_MS = 48L * 60 * 60 * 1000
+
     /** O dia inteiro do jogo, até a bola parar. */
     fun isToday(match: MatchEvent, now: Long): Boolean {
         fun day(epoch: Long) = Instant.ofEpochMilli(epoch).atZone(QuietHoursPolicy.CLUB_ZONE).toLocalDate()

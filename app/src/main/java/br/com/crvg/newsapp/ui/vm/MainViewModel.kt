@@ -37,7 +37,7 @@ data class MainUiState(
     val upcoming: List<MatchEvent> = emptyList(),
     val heroMatch: MatchEvent? = null,
     val results: List<MatchEvent> = emptyList(),
-    val story: TransferStory? = null,
+    val stories: List<TransferStory> = emptyList(),
     val sources: List<NewsSource> = emptyList(),
     val settings: AppSettings = AppSettings(),
     val now: Long = System.currentTimeMillis(),
@@ -70,7 +70,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             upcoming = games.second,
             heroMatch = heroMatch,
             results = games.third,
-            story = TransferStory.find(articles, games.first),
+            stories = TransferStory.findAll(articles, games.first),
             sources = sources,
             settings = settings,
             now = games.first
@@ -104,6 +104,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val update = container.updates.available
     val updateBanner = container.updates.banner.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun dismissUpdate(update: AppUpdate) = container.updates.dismiss(update)
+
+    /** Pedido em Ajustes para rever a apresentação. */
+    private val _introRequested = MutableStateFlow(false)
+    val introRequested = _introRequested.asStateFlow()
+    fun replayIntro(show: Boolean) { _introRequested.value = show }
 
     /** Vitória recente ainda sem festa; cada uma só sai daqui uma vez. */
     fun takeVictory(state: MainUiState): MatchEvent? = container.celebrations.take(state.results, state.now)

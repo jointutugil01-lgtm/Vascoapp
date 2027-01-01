@@ -31,6 +31,7 @@ import br.com.crvg.newsapp.ui.components.NewsItem
 import br.com.crvg.newsapp.ui.components.ShareActions
 import br.com.crvg.newsapp.ui.components.TransferStoryCard
 import br.com.crvg.newsapp.ui.components.UpdateBanner
+import br.com.crvg.newsapp.ui.components.VictoryPost
 import br.com.crvg.newsapp.ui.components.rememberPlayingVideo
 import br.com.crvg.newsapp.ui.components.screenContentPadding
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
@@ -64,11 +65,12 @@ fun HomeScreen(
     val playing = rememberPlayingVideo(listState)
     val update by viewModel.updateBanner.collectAsStateWithLifecycle()
     val today = state.heroMatch?.takeIf { DecisiveDay.isToday(it, state.now) }
-    // Antes das notícias: o espaço do topo, a versão nova e o jogo do dia.
-    val leading = 1 + (if (update != null) 1 else 0) + (if (today != null) 1 else 0)
+    // Antes das notícias: o espaço do topo, a vitória, a versão nova e o jogo do dia.
+    val victory = DecisiveDay.freshVictory(state.results, state.heroMatch, state.now)
+    val leading = 1 + (if (victory != null) 1 else 0) + (if (update != null) 1 else 0) + (if (today != null) 1 else 0)
     // A negociação entra como 2ª postagem quando acabou de andar e como 3ª no resto do tempo.
-    val story = state.story?.takeIf { state.articles.isNotEmpty() }
-    val storyIndex = if (story == null) Int.MAX_VALUE else minOf(if (state.now - story.updatedAt < FRESH_STORY_MS) 1 else 2, state.articles.size)
+    val stories = state.stories.takeIf { state.articles.isNotEmpty() }.orEmpty()
+    val storyIndex = if (stories.isEmpty()) Int.MAX_VALUE else minOf(if (state.now - stories.first().updatedAt < FRESH_STORY_MS) 1 else 2, state.articles.size)
 
     // Veio de um aviso: mostra a notícia já aberta, logo abaixo do topo.
     val request by viewModel.openRequest.collectAsStateWithLifecycle()
@@ -104,6 +106,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item(key = "header_space") { Spacer(Modifier.height(maxOf(FeedHeaderHeight + 1.dp, with(density) { headerPx.toDp() }))) }
+                if (victory != null) item(key = "victory") { VictoryPost(victory, onOpenGames) }
                 update?.let { new ->
                     item(key = "update") {
                         UpdateBanner(new.version, onDownload = { ShareActions.openOriginal(context, new.url) }, onDismiss = { viewModel.dismissUpdate(new) },
@@ -128,8 +131,8 @@ fun HomeScreen(
                 }
                 val split = minOf(storyIndex, state.articles.size)
                 news(0, split)
-                if (story != null) item(key = "transfer_story") {
-                    TransferStoryCard(story, onOpen = { viewModel.open(OpenRequest.Article(it.id)) })
+                if (stories.isNotEmpty()) item(key = "transfer_story") {
+                    TransferStoryCard(stories, onOpen = { viewModel.open(OpenRequest.Article(it.id)) })
                 }
                 news(split, state.articles.size)
             }

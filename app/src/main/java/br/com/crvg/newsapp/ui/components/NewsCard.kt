@@ -43,7 +43,7 @@ fun NewsCard(
     onOpenPhoto: (PhotoRequest) -> Unit,
     onShareError: () -> Unit,
     onHide: () -> Unit,
-    stage: TransferTracker.Stage? = null,
+    move: TransferTracker.Move? = null,
     humor: Boolean = false,
     startExpanded: Boolean = false,
     active: Boolean = true
@@ -76,7 +76,7 @@ fun NewsCard(
                         onClickLabel = if (expanded) "Ler menos" else "Ler mais", onClick = toggle)
                     .padding(top = 12.dp)
             ) {
-                StoryTag(stage, humor, Modifier.padding(bottom = 8.dp))
+                StoryTag(move, humor, Modifier.padding(bottom = 8.dp))
                 Text(article.title, color = palette.textPrimary, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold,
                     maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
                     onTextLayout = { if (!expanded && it.hasVisualOverflow) overflows = true })

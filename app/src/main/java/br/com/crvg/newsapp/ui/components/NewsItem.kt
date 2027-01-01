@@ -31,7 +31,7 @@ fun NewsItem(
     startExpanded: Boolean = false, onExpand: () -> Unit = {}
 ) {
     val humor = remember(article.title) { HumorClassifier.isHumor(article) }
-    val stage = remember(article.title, article.summary) { TransferTracker.classify(article.title + " " + article.summary) }
+    val move = remember(article.title, article.summary) { TransferTracker.read(article.title, article.summary) }
     NewsCard(
         article = article,
         loadingFullText = loading,
@@ -48,7 +48,7 @@ fun NewsItem(
                 }
             }
         },
-        stage = stage,
+        move = move,
         humor = humor,
         startExpanded = startExpanded,
         active = active

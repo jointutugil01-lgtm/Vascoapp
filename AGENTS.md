@@ -62,7 +62,7 @@ Aparece em Jogos > Tabela, abaixo da classificação. Uma lista de fases por com
 ## Regras do projeto
 
 - O `SPEC.md` descreve a primeira versão do app e é só histórico. Em caso de conflito, valem este arquivo e o código.
-- **Só mescle ou grave na `main` com o ok da usuária, pedido a cada vez.** Mudanças no app vão em branch `feat/…` ou `fix/…`.
+- **Só mescle ou grave na `main` com o ok da usuária, pedido a cada vez.** Única exceção, autorizada por ela em 01/01/2027: a tarefa agendada de placar e tabela grava sozinha `dados/jogos.json`, e só ele, quando duas fontes concordam e o validador dá `OK`. Mudanças no app vão em branch `feat/…` ou `fix/…`.
 - Mesclar na `main` uma versão nova **publica essa versão para todos** em Releases, e os aparelhos avisam que há atualização. Lembre a usuária disso ao pedir o ok.
 - O GitHub Actions compila, testa e gera o APK a cada push de código. A versão fica só em `app/build.gradle.kts`.
 - O repositório é público: nunca grave a chave de assinatura, senhas ou dados pessoais.

@@ -24,7 +24,7 @@ class V52RulesTest {
     // Busca
     private val feed = listOf(article("1", "Diniz comanda treino", 1, "Coutinho participou da atividade."), article("2", "Philippe Coutinho renova com o Vasco", 30),
         article("3", "Semana cheia em São Januário", 2))
-    private fun search(text: String) = NewsSearch().find(feed, text).map { it.id }
+    private fun search(text: String) = NewsSearch().find(feed, text, now).articles.map { it.id }
     @Test fun searchIgnoresAccentsAndPutsTitleFirst() {
         assertEquals(listOf("2", "1"), search("COUTINHO"))
         assertEquals(listOf("3"), search("sao januario"))
@@ -33,8 +33,8 @@ class V52RulesTest {
     @Test fun searchMatchesOnlyTheBeginningOfWords() { assertEquals(emptyList<String>(), search("mana")); assertEquals(emptyList<String>(), search("a")) }
     @Test fun searchSeesTheTextThatArrivedLater() {
         val search = NewsSearch()
-        assertTrue(search.find(feed, "hernia").isEmpty())
-        assertEquals(1, search.find(feed.map { if (it.id == "3") it.copy(fullContent = "Operado de hérnia") else it }, "hernia").size)
+        assertTrue(search.find(feed, "hernia", now).articles.isEmpty())
+        assertEquals(1, search.find(feed.map { if (it.id == "3") it.copy(fullContent = "Operado de hérnia") else it }, "hernia", now).articles.size)
     }
 
     // Humor
@@ -56,8 +56,10 @@ class V52RulesTest {
             article("c", "Vasco encaminha contratação de Marino Hinestroza", 5), article("a", "Vasco negocia com Marino Hinestroza, do Atlético Nacional", 60),
             article("b", "Vasco faz proposta por Hinestroza", 40), article("b2", "Jogada10: proposta do Vasco por Hinestroza é oficial", 39),
             article("x", "Flamengo faz proposta por lateral", 2)), now)!!
-        assertEquals("Hinestroza", story.name)
-        assertEquals(listOf(Stage.SONDAGEM to "a", Stage.PROPOSTA to "b", Stage.AVANCADO to "c"), story.steps.map { it.stage to it.article.id })
+        assertEquals("Marino Hinestroza", story.name)
+        assertEquals("A negociação por Marino Hinestroza", story.headline)
+        assertEquals(TransferTracker.Direction.CHEGADA, story.direction)
+        assertEquals(listOf(Stage.NEGOCIACAO to "a", Stage.PROPOSTA to "b", Stage.AVANCADO to "c"), story.steps.map { it.stage to it.article.id })
         assertEquals(4, story.articleCount)
     }
     @Test fun noStoryForOldSingleOrNamelessNews() {

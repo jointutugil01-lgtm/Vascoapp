@@ -216,11 +216,18 @@ class LayoutTest {
     @Test fun timelineOpensTheStoryOfEachStep() {
         var opened = ""
         val first = article().copy(id = "a", title = "Vasco faz proposta por Hinestroza"); val second = article().copy(id = "b", title = "Vasco assina com Hinestroza")
-        show { TransferStoryCard(TransferStory("Hinestroza", listOf(TransferStory.Step(TransferTracker.Stage.PROPOSTA, first),
-            TransferStory.Step(TransferTracker.Stage.FECHADO, second)), 2), { opened = it.id }) }
+        show { TransferStoryCard(listOf(TransferStory("Hinestroza", listOf(TransferStory.Step(TransferTracker.Stage.PROPOSTA, first),
+            TransferStory.Step(TransferTracker.Stage.FECHADO, second)), 2)), { opened = it.id }) }
         compose.onNodeWithText("A negociação por Hinestroza").assertExists()
         compose.onNodeWithText("Vasco faz proposta por Hinestroza").performClick()
         assertEquals("a", opened)
+    }
+
+    @Test fun victoryPostFitsWithLargeFont() {
+        val match = games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(dateLabel = null, isHome = true, scoreSummary = "Vasco 4 × 0 Portuguesa-RJ")
+        show(1.3f) { br.com.crvg.newsapp.ui.components.VictoryPost(match, {}) }
+        compose.onNodeWithText("Goleada do Gigante! Vasco 4 a 0").assertExists()
+        listOf("victory-score", "victory-team").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
     }
 
     @Test fun knockoutPathShowsEveryPhase() {

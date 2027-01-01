@@ -22,10 +22,11 @@ val ClubPalette.official: Color get() = if (isDark) Color(0xFFFF5263) else accen
 /** Cada etapa da negociação tem sua cor; sondagem é neutra, porque ainda não diz nada. */
 fun ClubPalette.stage(stage: TransferTracker.Stage): Color = when (stage) {
     TransferTracker.Stage.SONDAGEM -> textSecondary
+    TransferTracker.Stage.NEGOCIACAO -> if (isDark) Color(0xFF5ED3D0) else Color(0xFF0B6663)
     TransferTracker.Stage.PROPOSTA -> if (isDark) Color(0xFF6FB1FF) else Color(0xFF0A5FB4)
     TransferTracker.Stage.AVANCADO -> if (isDark) Color(0xFFFFC24D) else Color(0xFF7A4A00)
     TransferTracker.Stage.FECHADO -> if (isDark) Color(0xFF30D158) else Color(0xFF12663A)
-    TransferTracker.Stage.MELOU -> if (isDark) Color(0xFFFF5263) else Color(0xFFB3102A)
+    TransferTracker.Stage.RECUSADA, TransferTracker.Stage.MELOU -> if (isDark) Color(0xFFFF5263) else Color(0xFFB3102A)
 }
 
 val ClubPalette.humor: Color get() = if (isDark) Color(0xFFC9A0FF) else Color(0xFF7A3DB8)

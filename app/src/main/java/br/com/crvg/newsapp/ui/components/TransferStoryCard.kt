@@ -3,15 +3,21 @@ package br.com.crvg.newsapp.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,20 +35,22 @@ import br.com.crvg.newsapp.ui.theme.stage
 
 /** Uma negociação contada como postagem do feed. Tocar numa etapa abre a notícia dela. */
 @Composable
-fun TransferStoryCard(story: TransferStory, onOpen: (NewsArticle) -> Unit, modifier: Modifier = Modifier) {
+fun TransferStoryCard(stories: List<TransferStory>, onOpen: (NewsArticle) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalClubPalette.current
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val story = stories.firstOrNull { it.name == selected } ?: stories.first()
     Column(modifier.fillMaxWidth().testTag("transfer-story")) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(p.surfaceElevated).border(0.5.dp, p.border, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(22.dp), tint = p.textPrimary)
+                    Icon(story.direction.icon, null, Modifier.size(22.dp), tint = p.textPrimary)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("Linha do tempo", color = p.textPrimary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Mercado · ${UiFormatters.postDateTime(story.updatedAt)}", color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text("Mercado da bola · ${UiFormatters.postDateTime(story.updatedAt)}", color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
             }
-            Text("A negociação por ${story.name}", Modifier.padding(top = 12.dp, bottom = 8.dp), color = p.textPrimary,
+            Text(story.headline, Modifier.padding(top = 12.dp, bottom = 8.dp), color = p.textPrimary,
                 fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
             story.steps.forEachIndexed { index, step ->
                 val last = index == story.steps.lastIndex
@@ -59,8 +67,16 @@ fun TransferStoryCard(story: TransferStory, onOpen: (NewsArticle) -> Unit, modif
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(step.article.title, color = if (last) p.textPrimary else p.textSecondary, style = MaterialTheme.typography.bodyMedium,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(step.article.sourceName, color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val origin = listOfNotNull(step.article.sourceName, "em ${step.sources} fontes".takeIf { step.sources > 1 }, "rumor".takeIf { step.rumor }).joinToString(" · ")
+                        Text(origin, color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                }
+            }
+            if (stories.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stories.forEach { other ->
+                    FilterChip(selected = other == story, onClick = { selected = other.name }, label = { Text(other.name, maxLines = 1) }, shape = CircleShape,
+                        leadingIcon = { Icon(other.direction.icon, null, Modifier.size(14.dp)) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = p.textPrimary, selectedLabelColor = p.bg, selectedLeadingIconColor = p.bg))
                 }
             }
         }

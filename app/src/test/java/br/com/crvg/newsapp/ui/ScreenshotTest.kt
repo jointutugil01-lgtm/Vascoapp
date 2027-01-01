@@ -166,39 +166,46 @@ class ScreenshotTest {
         TransferStory.Step(TransferTracker.Stage.PROPOSTA, article(12, "Vasco faz proposta por Marino Hinestroza e espera resposta do clube colombiano", "", "netvasco", 40)),
         TransferStory.Step(TransferTracker.Stage.AVANCADO, article(13, "Vasco encaminha contratação de Marino Hinestroza", "", "ge-vasco", 3))), 5)
 
-    @Test fun homeTimeline() { show(page = 0) { Home(state.copy(story = story, articles = state.articles.drop(1))) }; save("v52-linha-do-tempo") }
-    @Test fun homeTimelineYellow() { show(ThemePreset.THIRD_KIT, page = 0) { Home(state.copy(story = story, articles = state.articles.drop(1))) }; save("v52-linha-do-tempo-amarela") }
+    private val other = TransferStory("Claudio Spinelli", listOf(
+        TransferStory.Step(TransferTracker.Stage.PROPOSTA, article(14, "Mirassol faz proposta por Spinelli, do Vasco", "", "netvasco", 50)),
+        TransferStory.Step(TransferTracker.Stage.FECHADO, article(15, "Vasco anuncia o empréstimo de Spinelli ao Mirassol", "", "ge-vasco", 20), 3)), 4, TransferTracker.Direction.SAIDA)
+    private val win = games.matches.first { it.id == "carioca-2027-r1" }.copy(opponent = "Flamengo", venue = "Maracanã", kickoffEpochMs = now - 4 * 3_600_000, scoreSummary = "Flamengo 0 × 2 Vasco", isHome = false)
+    @Test fun homeVictory() { show(page = 0) { Home(state.copy(results = listOf(win))) }; save("v53-vitoria") }
+    @Test fun homeVictoryYellow() { show(ThemePreset.THIRD_KIT, page = 0) { Home(state.copy(results = listOf(win))) }; save("v53-vitoria-amarela") }
+    @Test fun homeTimeline() { show(page = 0) { Home(state.copy(stories = listOf(story, other), articles = state.articles.drop(1))) }; save("v53-linha-do-tempo") }
+    @Test fun homeTimelineYellow() { show(ThemePreset.THIRD_KIT, page = 0) { Home(state.copy(stories = listOf(story, other), articles = state.articles.drop(1))) }; save("v53-linha-do-tempo-amarela") }
     @Test fun homeMatchDay() {
-        show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = state.heroMatch!!.copy(kickoffEpochMs = now + 4 * 3_600_000))) }; save("v52-dia-de-jogo")
+        show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = state.heroMatch!!.copy(kickoffEpochMs = now + 4 * 3_600_000))) }; save("v53-dia-de-jogo")
     }
-    @Test fun homeDerby() { show(page = 0) { Home(state.copy(heroMatch = derby)) }; save("v52-classico") }
-    @Test fun homeDerbyLight() { show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = derby)) }; save("v52-classico-claro") }
+    @Test fun homeDerby() { show(page = 0) { Home(state.copy(heroMatch = derby)) }; save("v53-classico") }
+    @Test fun homeDerbyLight() { show(ThemePreset.LIGHT_AWAY, page = 0) { Home(state.copy(heroMatch = derby)) }; save("v53-classico-claro") }
     @Test fun homeHumor() {
         show(page = 0) { Home(state.copy(articles = listOf(article(21, "Torcida do Vasco não perdoa e faz memes com derrota do rival", "Redes sociais foram tomadas por brincadeiras.", "netvasco", 1)) + state.articles)) }
-        save("v52-humor")
+        save("v53-humor")
     }
     @Test fun search() {
         show(page = 1) { SearchScreen(state, viewModel, SnackbarHostState(), true) {} }
         compose.onNodeWithTag("search-field").performTextInput("copinha")
         compose.mainClock.advanceTimeBy(500)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 notícia").fetchSemanticsNodes().isNotEmpty() }
-        save("v52-busca")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 notícia", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        save("v53-busca")
     }
-    @Test fun searchEmpty() { show(ThemePreset.LIGHT_AWAY, page = 1) { SearchScreen(state, viewModel, SnackbarHostState(), true) {} }; save("v52-busca-vazia") }
+    @Test fun searchEmpty() { show(ThemePreset.LIGHT_AWAY, page = 1) { SearchScreen(state, viewModel, SnackbarHostState(), true) {} }; save("v53-busca-vazia") }
     @Test fun cup() {
         show(page = 2) { MatchesScreen(state, games.tables, games.paths) }
-        compose.onNodeWithText("Tabela").performClick(); compose.onNodeWithText("Copa do Brasil").performClick(); save("v52-copa-do-brasil")
+        compose.onNodeWithText("Tabela").performClick(); compose.onNodeWithText("Copa do Brasil").performClick(); save("v53-copa-do-brasil")
     }
     @Test fun welcome() {
-        show(page = 0) { WelcomeScreen(AppSettings(), {}, { _, _ -> }, {}, asksPermission = true) }
-        save("v52-abertura-1"); compose.onNodeWithText("Continuar").performClick(); save("v52-abertura-2")
+        show(page = 0) { WelcomeScreen(AppSettings(), true, {}, { _, _ -> }, {}) }
+        save("v53-abertura-1"); compose.onNodeWithText("Continuar").performClick(); save("v53-abertura-2")
+        compose.onNodeWithText("Continuar").performClick(); save("v53-abertura-3")
     }
     private fun party(preset: ThemePreset, name: String) {
         show(preset, page = 0) { Home(); val colors = LocalClubPalette.current.confetti
             Canvas(Modifier.fillMaxSize()) { drawConfetti(confettiPieces(colors, 7), 0.5f) } }
         save(name)
     }
-    @Test fun confettiDark() = party(ThemePreset.DARK_HOME, "v52-confetes-negras")
-    @Test fun confettiLight() = party(ThemePreset.LIGHT_AWAY, "v52-confetes-brancas")
-    @Test fun confettiYellow() = party(ThemePreset.THIRD_KIT, "v52-confetes-amarelas")
+    @Test fun confettiDark() = party(ThemePreset.DARK_HOME, "v53-confetes-negras")
+    @Test fun confettiLight() = party(ThemePreset.LIGHT_AWAY, "v53-confetes-brancas")
+    @Test fun confettiYellow() = party(ThemePreset.THIRD_KIT, "v53-confetes-amarelas")
 }

@@ -48,7 +48,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             OpenRequest.of(intent.data)?.let(viewModel::open)
         }
-        welcome = isFirstInstall() && !getSharedPreferences(WELCOME, MODE_PRIVATE).getBoolean("done", false)
+        // Uma vez para todos, inclusive quem atualizou por cima.
+        welcome = !getSharedPreferences(WELCOME, MODE_PRIVATE).getBoolean(INTRO, false)
         if (!welcome) requestNotificationsIfNeeded()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,7 +61,8 @@ class MainActivity : ComponentActivity() {
             }
             AppTheme(state.settings.themePreset) {
                 CompositionLocalProvider(LocalRemoteImages provides container.remoteImages) {
-                    if (welcome) WelcomeScreen(state.settings, viewModel::setTheme, viewModel::setNotification, ::finishWelcome)
+                    val replay by viewModel.introRequested.collectAsStateWithLifecycle()
+                    if (welcome || replay) WelcomeScreen(state.settings, !canNotify(), viewModel::setTheme, viewModel::setNotification, ::finishWelcome)
                     else AppNavHost(viewModel, state)
                 }
             }
@@ -77,24 +79,27 @@ class MainActivity : ComponentActivity() {
         OpenRequest.of(intent.data)?.let(viewModel::open)
     }
 
-    /** Quem atualizou por cima já tem tudo escolhido. */
-    private fun isFirstInstall(): Boolean = packageManager.getPackageInfo(packageName, 0).let { it.firstInstallTime == it.lastUpdateTime }
-
     private fun finishWelcome(wantsAlerts: Boolean) {
-        getSharedPreferences(WELCOME, MODE_PRIVATE).edit().putBoolean("done", true).apply()
+        getSharedPreferences(WELCOME, MODE_PRIVATE).edit().putBoolean(INTRO, true).apply()
         welcome = false
+        viewModel.replayIntro(false)
         if (wantsAlerts) requestNotificationsIfNeeded()
         else getSharedPreferences("permission_requests", MODE_PRIVATE).edit().putBoolean("notifications_requested", true).apply()
     }
 
+    private fun canNotify(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
     private fun requestNotificationsIfNeeded() {
-        if (Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        if (canNotify()) return
         val preferences = getSharedPreferences("permission_requests", MODE_PRIVATE)
         if (preferences.getBoolean("notifications_requested", false)) return
         preferences.edit().putBoolean("notifications_requested", true).apply()
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private companion object { const val WELCOME = "welcome" }
+    private companion object {
+        const val WELCOME = "welcome"
+        const val INTRO = "intro_5_3"
+    }
 }

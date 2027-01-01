@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Newspaper
@@ -74,7 +75,7 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel, active: Boolean
             SettingsPage.NOTIFICATIONS -> NotificationsPage(state, viewModel)
             SettingsPage.QUIET -> QuietPage(state, viewModel)
             SettingsPage.SOURCES -> SourcesPage(state, viewModel)
-            SettingsPage.ABOUT -> AboutPage()
+            SettingsPage.ABOUT -> AboutPage { viewModel.replayIntro(true) }
         }
     }
 }
@@ -188,10 +189,11 @@ private fun sourceStatus(source: NewsSource, now: Long): String = when {
 }
 
 @Composable
-private fun AboutPage() {
+private fun AboutPage(onReplayIntro: () -> Unit) {
     val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = floatingBarBottomPadding())) {
         item { LinkRow(Icons.Outlined.Info, "Colina News", "Versão ${BuildConfig.VERSION_NAME} · ver o projeto") { ShareActions.openOriginal(context, PROJECT_URL) } }
+        item { LinkRow(Icons.Outlined.AutoAwesome, "Rever a apresentação", "O que o app faz, tema e avisos", onReplayIntro) }
         item { GroupTitle("Créditos") }
         item { Note("Notícias, vídeos, nomes e fotos de perfil pertencem aos veículos e canais que os publicaram. Cada notícia leva à página original.") }
         item { Note("Os escudos vêm da Wikipédia em português e são marcas dos respectivos clubes.") }
@@ -217,7 +219,7 @@ private fun openNotificationSettings(context: Context) {
 }
 
 @Composable
-internal fun ThemeOption(preset: ThemePreset, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ThemeOption(preset: ThemePreset, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalClubPalette.current
     val theme = ClubColorPalettes.forPreset(preset)
     Column(modifier.selectable(selected, role = Role.RadioButton, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
