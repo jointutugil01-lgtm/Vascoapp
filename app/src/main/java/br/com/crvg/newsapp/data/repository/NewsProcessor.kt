@@ -38,6 +38,13 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
                     clickbaitScore = score, publishedAt = item.publishedAt, fetchedAt = now, isVideo = item.isVideo)
             }.toList()
         }.sortedWith(compareBy<NewsArticle> { it.sourceTier.ordinal }.thenBy { it.clickbaitScore }.thenByDescending { it.publishedAt }.thenBy { it.id })
+        val words = HashMap<String, Set<String>>()
+        fun duplicate(a: NewsArticle, b: NewsArticle): Boolean {
+            if (a.normalizedUrl.isNotBlank() && a.normalizedUrl == b.normalizedUrl) return true
+            if (kotlin.math.abs(a.publishedAt - b.publishedAt) > ArticleDeduplicator.DEDUP_WINDOW_MS) return false
+            return ArticleDeduplicator.similarity(words.getOrPut(a.title) { ArticleDeduplicator.words(a.title) },
+                words.getOrPut(b.title) { ArticleDeduplicator.words(b.title) }) >= ArticleDeduplicator.TITLE_THRESHOLD
+        }
         val groups = mutableListOf<MutableList<NewsArticle>>()
         for (candidate in candidates) {
             val matching = groups.filter { group -> group.any { duplicate(it, candidate) } }
@@ -55,8 +62,7 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
             val sources = (group.mapNotNull { it.sourceId } + previous.mapNotNull { it.sourceId } + previous.flatMap { existingSourceIds[it.id].orEmpty() }).toSet()
             if (previous.isNotEmpty()) previous.forEach { old ->
                 val bestTier = (group.map { it.sourceTier } + old.sourceTier).minBy { it.ordinal }
-                val body = listOf(old.summary, old.fullContent.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
-                val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, body,
+                val resolved = ReliabilityResolver.resolve(bestTier, old.clickbaitScore, sources, old.title, old.summary,
                     isOfficialVascoSource = sources.any(SourcePolicy::isOfficial), sourceCount = maxOf(sources.size, old.sourceCount))
                 if (resolved != old.reliability) updates[old.id] = resolved
                 if (old.imageUrl == null) group.firstNotNullOfOrNull { it.imageUrl }?.let { imageUpdates[old.id] = it }
@@ -70,10 +76,5 @@ class NewsProcessor(private val mutedFilter: MutedKeywordsFilter) {
             }
         }
         return PreparedNews(inserts, updates, coverage, imageUpdates)
-    }
-    private fun duplicate(a: NewsArticle, b: NewsArticle): Boolean {
-        val sameUrl = a.normalizedUrl.isNotBlank() && a.normalizedUrl == b.normalizedUrl
-        val inWindow = kotlin.math.abs(a.publishedAt - b.publishedAt) <= ArticleDeduplicator.DEDUP_WINDOW_MS
-        return sameUrl || (inWindow && ArticleDeduplicator.titleSimilarity(a.title, b.title) >= ArticleDeduplicator.TITLE_THRESHOLD)
     }
 }

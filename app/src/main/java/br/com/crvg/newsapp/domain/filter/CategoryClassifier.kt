@@ -5,12 +5,14 @@ import br.com.crvg.newsapp.domain.model.NewsCategory
 object CategoryClassifier {
     private val keywords = mapOf(
         NewsCategory.PROFISSIONAL to listOf("profissional", "time principal", "escalacao", "transferencia", "lesao"),
-        NewsCategory.BASE to listOf("base", "sub 20", "sub20", "sub 17", "sub17", "sub 15", "sub15", "jovens", "categorias de base"),
+        // "base" sozinha também é "com base em".
+        NewsCategory.BASE to listOf("da base", "de base", "pela base", "copinha", "copa sao paulo de futebol junior",
+            "sub 20", "sub20", "sub 17", "sub17", "sub 16", "sub16", "sub 15", "sub15", "sub 14", "sub14", "sub 13", "sub13"),
         NewsCategory.FEMININO to listOf("feminino", "feminina", "mulheres", "meninas da colina"),
         NewsCategory.FUTSAL to listOf("futsal", "futebol de salao"),
         NewsCategory.AREIA to listOf("futebol de areia", "beach soccer"),
         // "remo" sozinho também é o Clube do Remo, adversário no futebol.
-        NewsCategory.OUTRAS to listOf("basquete", "de remo", "remo do vasco", "remador", "remadores", "regata", "natacao", "atletismo", "esportes olimpicos", "judo")
+        NewsCategory.OUTRAS to listOf("basquete", "de remo", "remo do vasco", "remador", "remadores", "regata", "natacao", "atletismo", "esportes olimpicos", "judo", "volei")
     )
 
     fun classify(title: String, summary: String): NewsCategory {

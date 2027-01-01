@@ -18,11 +18,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +54,7 @@ import br.com.crvg.newsapp.ui.vm.MainUiState
 import br.com.crvg.newsapp.ui.vm.MainViewModel
 
 private enum class SettingsPage(val title: String) { MAIN("Ajustes"), NOTIFICATIONS("Notificações"), QUIET("Horário silencioso"), SOURCES("Fontes de notícias"), ABOUT("Sobre") }
-private val notifiable = listOf(NewsCategory.PROFISSIONAL, NewsCategory.BASE, NewsCategory.FEMININO, NewsCategory.FUTSAL, NewsCategory.AREIA)
+internal val notifiable = listOf(NewsCategory.PROFISSIONAL, NewsCategory.BASE, NewsCategory.FEMININO, NewsCategory.FUTSAL, NewsCategory.AREIA)
 private const val PROJECT_URL = "https://github.com/jointutugil01-lgtm/Vascoapp"
 
 @Composable
@@ -73,7 +76,7 @@ fun SettingsScreen(state: MainUiState, viewModel: MainViewModel, active: Boolean
             SettingsPage.NOTIFICATIONS -> NotificationsPage(state, viewModel)
             SettingsPage.QUIET -> QuietPage(state, viewModel)
             SettingsPage.SOURCES -> SourcesPage(state, viewModel)
-            SettingsPage.ABOUT -> AboutPage()
+            SettingsPage.ABOUT -> AboutPage({ viewModel.replayIntro(true) }, { viewModel.testParty(true) })
         }
     }
 }
@@ -84,6 +87,8 @@ private fun MainPage(state: MainUiState, viewModel: MainViewModel, open: (Settin
     val notificationsOn = rememberNotificationsEnabled()
     val chosen = notifiable.filter { it in settings.notifyCategories }
     val activeSources = state.sources.count { it.enabled }
+    val context = LocalContext.current
+    val update by viewModel.update.collectAsStateWithLifecycle()
     LazyColumn(contentPadding = PaddingValues(bottom = floatingBarBottomPadding())) {
         item { GroupTitle("Aparência") }
         item {
@@ -111,6 +116,7 @@ private fun MainPage(state: MainUiState, viewModel: MainViewModel, open: (Settin
             LinkRow(Icons.Outlined.Newspaper, "Fontes de notícias", "$activeSources de ${state.sources.size} ativas") { open(SettingsPage.SOURCES) }
         }
         item { GroupTitle("Aplicativo") }
+        update?.let { item { LinkRow(Icons.Outlined.SystemUpdate, "Atualizar o app", "Versão ${it.version} disponível") { ShareActions.openOriginal(context, it.url) } } }
         item { LinkRow(Icons.Outlined.Info, "Sobre", "Versão ${BuildConfig.VERSION_NAME}") { open(SettingsPage.ABOUT) } }
     }
 }
@@ -127,7 +133,7 @@ private fun NotificationsPage(state: MainUiState, viewModel: MainViewModel) {
         items(notifiable) { category ->
             SwitchRow(category.label(), null, category in state.settings.notifyCategories, enabled) { viewModel.setNotification(category, it) }
         }
-        item { Note("Os jogos do Vasco são avisados uma hora antes, com qualquer categoria escolhida.") }
+        item { Note("Os jogos do Vasco são avisados uma hora antes e, quando o placar sai, no fim. Vale para qualquer categoria escolhida.") }
     }
 }
 
@@ -184,10 +190,12 @@ private fun sourceStatus(source: NewsSource, now: Long): String = when {
 }
 
 @Composable
-private fun AboutPage() {
+private fun AboutPage(onReplayIntro: () -> Unit, onTestParty: () -> Unit) {
     val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = floatingBarBottomPadding())) {
         item { LinkRow(Icons.Outlined.Info, "Colina News", "Versão ${BuildConfig.VERSION_NAME} · ver o projeto") { ShareActions.openOriginal(context, PROJECT_URL) } }
+        item { LinkRow(Icons.Outlined.AutoAwesome, "Rever a apresentação", "O que o app faz, tema e avisos", onReplayIntro) }
+        item { LinkRow(Icons.Outlined.Celebration, "Testar a comemoração", "Os confetes que caem quando o Vasco vence", onTestParty) }
         item { GroupTitle("Créditos") }
         item { Note("Notícias, vídeos, nomes e fotos de perfil pertencem aos veículos e canais que os publicaram. Cada notícia leva à página original.") }
         item { Note("Os escudos vêm da Wikipédia em português e são marcas dos respectivos clubes.") }
@@ -269,7 +277,7 @@ private fun LinkRow(icon: ImageVector, title: String, detail: String, onClick: (
 }
 
 @Composable
-private fun SwitchRow(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(checked, enabled, Role.Switch, onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         RowText(title, detail, Modifier.weight(1f).alpha(if (enabled) 1f else 0.5f))

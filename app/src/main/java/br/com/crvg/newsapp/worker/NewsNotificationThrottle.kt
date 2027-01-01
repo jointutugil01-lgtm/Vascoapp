@@ -1,6 +1,7 @@
 package br.com.crvg.newsapp.worker
 
 import br.com.crvg.newsapp.domain.filter.ArticleDeduplicator
+import br.com.crvg.newsapp.domain.filter.HumorClassifier
 import br.com.crvg.newsapp.domain.filter.NotificationPriorityScorer
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
@@ -17,24 +18,18 @@ object NewsNotificationThrottle {
     const val MAX_AGE_MS = 3L * 60 * 60 * 1000
     const val CLUSTER_WINDOW_MS = 6L * 60 * 60 * 1000
     const val DAILY_CAP = 5
-    const val SCORE_THRESHOLD = 55
+    const val SCORE_THRESHOLD = 50
     val ZONE: ZoneId = QuietHoursPolicy.CLUB_ZONE
     fun select(
-        articles: List<NewsArticle>, now: Long, lastNotifiedAt: Long, dailyCount: Int,
-        lastNotifiedTitle: String?, lastClusterNotifiedAt: Long,
-        recentTopics: List<NotifiedTopic> = listOfNotNull(lastNotifiedTitle?.let { NotifiedTopic(it, lastClusterNotifiedAt) }),
-        sourceCoverage: Map<String, Int> = emptyMap()
+        articles: List<NewsArticle>, now: Long, lastNotifiedAt: Long, dailyCount: Int, recentTopics: List<NotifiedTopic> = emptyList()
     ): NotificationDecision {
         if (dailyCount >= DAILY_CAP || lastNotifiedAt > 0 && now - lastNotifiedAt < COOLDOWN_MS) return NotificationDecision(null, 0)
-        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS && it.reliability != ReliabilityBadge.RUMOR }
+        val recent = articles.filter { it.publishedAt <= now && now - it.publishedAt <= MAX_AGE_MS && it.reliability != ReliabilityBadge.RUMOR &&
+            !HumorClassifier.isHumor(it) }
         val activeTopics = recentTopics.filter { now - it.notifiedAt >= 0 && now - it.notifiedAt < CLUSTER_WINDOW_MS }.map { it.normalizedTitle }
         val scored = recent.map { article ->
-            val distinctSources = recent.filter { other ->
-                other.id != article.id && other.sourceId != null && other.sourceId != article.sourceId &&
-                    ArticleDeduplicator.titleSimilarity(article.normalizedTitle, other.normalizedTitle) >= 0.72
-            }.mapNotNull { it.sourceId }.toSet() + listOfNotNull(article.sourceId)
-            val coverage = maxOf(sourceCoverage[article.id] ?: 1, article.sourceCount, distinctSources.size)
-            article to NotificationPriorityScorer.score(article, coverage)
+            // Notícias iguais já foram reunidas em NewsProcessor, que conta as fontes.
+            article to NotificationPriorityScorer.score(article, article.sourceCount)
         }.filter { (_, score) -> score >= SCORE_THRESHOLD }
             .filterNot { (article, _) -> activeTopics.any { previous ->
                 ArticleDeduplicator.titleSimilarity(article.normalizedTitle, previous) >= 0.72

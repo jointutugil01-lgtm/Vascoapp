@@ -18,6 +18,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      apk: ${{ steps.apk.outputs.nome }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -41,21 +43,23 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-14-i7
+          key: robolectric-14-15-i7
 
       - name: Baixar o Android dos testes de tela
         if: steps.robolectric.outputs.cache-hit != 'true'
         run: |
-          mvn -q -B dependency:get -Dtransitive=false \
-            -DremoteRepositories=https://maven-central.storage-download.googleapis.com/maven2/ \
-            -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7
+          for versao in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            mvn -q -B dependency:get -Dtransitive=false \
+              -DremoteRepositories=https://maven-central.storage-download.googleapis.com/maven2/ \
+              -Dartifact=org.robolectric:android-all-instrumented:$versao
+          done
 
       - name: Guardar o Android dos testes de tela
         if: steps.robolectric.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-14-i7
+          key: robolectric-14-15-i7
 
       - name: Preparar assinatura fixa
         env:
@@ -74,11 +78,13 @@ jobs:
         run: ./gradlew testDebugUnitTest lintDebug assembleRelease --stacktrace
 
       - name: Conferir APK gerado
+        id: apk
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk)
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | grep "SHA-256"
           ls -l "$APK"
           echo "APK_NAME=$(basename "$APK" .apk)" >> "$GITHUB_ENV"
+          echo "nome=$(basename "$APK" .apk)" >> "$GITHUB_OUTPUT"
 
       - name: Publicar APK
         uses: actions/upload-artifact@v5
@@ -96,3 +102,52 @@ jobs:
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Montar o GIF da comemoração
+        if: always()
+        continue-on-error: true
+        run: |
+          pip install --quiet --break-system-packages pillow
+          python3 ferramentas/montar_gif.py app/build/telas/quadros app/build/telas/comemoracao.gif
+
+      - name: Publicar imagens das telas
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: telas
+          path: |
+            app/build/telas/*.png
+            app/build/telas/*.gif
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Só a main vira versão pública. É o que o app consulta para avisar que há atualização.
+  publicar:
+    needs: build
+    if: github.ref == 'refs/heads/main' && !contains(needs.build.outputs.apk, 'SEM_ASSINATURA_FIXA')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar o APK gerado
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.build.outputs.apk }}
+
+      - name: Publicar a versão, se ainda não existir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ needs.build.outputs.apk }}
+        run: |
+          # "Colina_News_v5.2-release" vira a versão "v5.2".
+          VERSAO="${APK#Colina_News_}"
+          VERSAO="${VERSAO%-release}"
+          [[ "$VERSAO" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Versão inesperada: $VERSAO"; exit 1; }
+          if gh release view "$VERSAO" > /dev/null 2>&1; then
+            echo "$VERSAO já foi publicada."
+          else
+            mv "$APK.apk" "Colina_News_$VERSAO.apk"
+            gh release create "$VERSAO" "Colina_News_$VERSAO.apk" --target "$GITHUB_SHA" --title "Colina News $VERSAO" \
+              --notes "Baixe o arquivo .apk abaixo e abra no celular (Android 8 ou superior). Instala por cima da versão anterior, sem perder nada."
+          fi

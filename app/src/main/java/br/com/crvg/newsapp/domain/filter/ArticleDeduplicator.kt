@@ -7,9 +7,16 @@ object ArticleDeduplicator {
     const val TITLE_THRESHOLD = 0.72
     const val DEDUP_WINDOW_MS = 48L * 60 * 60 * 1000
 
-    fun normalizeHeadline(title: String): String = TextNormalizer.normalize(title.substringBeforeLast(" - ").let { tail ->
-        if (title.lastIndexOf(" - ") > 0) title.substring(0, title.lastIndexOf(" - ")) else tail
-    })
+    /** Nomes que alguns sites e canais colocam no fim do título: "Vasco vence - ge". */
+    private val outlets = setOf("ge", "globo esporte", "netvasco", "gazeta esportiva", "jogada10", "espn", "espn brasil", "lance", "uol",
+        "uol esporte", "vascotv", "canal do pedrosa", "canal do garone", "atencao vascainos", "futebol maximo", "cazetv", "supervasco")
+
+    /** Tira só o nome do veículo. O resto depois do traço faz parte do assunto: "Vasco x Santos - ingressos". */
+    fun normalizeHeadline(title: String): String {
+        val dash = title.lastIndexOf(" - ")
+        val hasOutlet = dash > 0 && TextNormalizer.normalize(title.substring(dash + 3)) in outlets
+        return TextNormalizer.normalize(if (hasOutlet) title.substring(0, dash) else title)
+    }
 
     fun normalizeUrl(url: String): String = ShareFormatter.normalizeUrl(url)
 
@@ -25,16 +32,14 @@ object ArticleDeduplicator {
         }
     }
 
-    fun titleSimilarity(first: String, second: String): Double {
-        val a = normalizeHeadline(first).split(' ').filter { it.isNotEmpty() }.toSet()
-        val b = normalizeHeadline(second).split(' ').filter { it.isNotEmpty() }.toSet()
-        val union = a union b
-        return if (union.isEmpty()) 0.0 else (a intersect b).size.toDouble() / union.size
+    /** Palavras do título. Guarde o resultado ao comparar muitos títulos: normalizar é a parte cara. */
+    fun words(title: String): Set<String> = normalizeHeadline(title).split(' ').filterTo(HashSet()) { it.isNotEmpty() }
+
+    fun similarity(a: Set<String>, b: Set<String>): Double {
+        val common = a.count { it in b }
+        val total = a.size + b.size - common
+        return if (total == 0) 0.0 else common.toDouble() / total
     }
 
-    fun isDuplicate(firstUrl: String, firstTitle: String, secondUrl: String, secondTitle: String): Boolean {
-        val a = normalizeUrl(firstUrl)
-        val b = normalizeUrl(secondUrl)
-        return (a.isNotEmpty() && a == b) || titleSimilarity(firstTitle, secondTitle) >= TITLE_THRESHOLD
-    }
+    fun titleSimilarity(first: String, second: String): Double = similarity(words(first), words(second))
 }

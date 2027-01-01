@@ -25,5 +25,9 @@ object ClubWikiTitles {
         "vila nova" to "Vila Nova Futebol Clube", "juventude" to "Esporte Clube Juventude"
     )
 
-    fun of(club: String): String? = titles[TextNormalizer.normalize(club)]
+    /** Páginas informadas em dados/jogos.json: um clube novo ganha escudo sem precisar de APK novo. */
+    @Volatile var extra: Map<String, String> = emptyMap()
+        set(value) { field = value.mapKeys { TextNormalizer.normalize(it.key) } }
+
+    fun of(club: String): String? = TextNormalizer.normalize(club).let { extra[it] ?: titles[it] }
 }

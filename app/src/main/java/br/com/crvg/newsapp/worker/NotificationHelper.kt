@@ -5,16 +5,20 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import br.com.crvg.newsapp.MainActivity
 import br.com.crvg.newsapp.R
 import br.com.crvg.newsapp.domain.filter.QuietHoursPolicy
 import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.NewsArticle
+import br.com.crvg.newsapp.domain.model.OpenRequest
+import br.com.crvg.newsapp.domain.util.MatchScoreFormatter
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -40,7 +44,7 @@ class NotificationHelper(private val context: Context) {
         val builder = NotificationCompat.Builder(context, NEWS_CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setSubText(appName).setContentTitle(article.title).setContentText(article.sourceName)
             .setAutoCancel(true)
-        launchIntent()?.let { builder.setContentIntent(it) }
+        builder.setContentIntent(open(OpenRequest.Article(article.id)))
         return post("news:" + article.id, builder)
     }
     fun notifyMatch(event: MatchEvent, settings: AppSettings, now: Long): Boolean {
@@ -50,13 +54,21 @@ class NotificationHelper(private val context: Context) {
         val builder = NotificationCompat.Builder(context, MATCH_CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setSubText(appName).setContentTitle(event.pairing + " · " + kickoff + " BRT").setContentText(detail)
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail)).setAutoCancel(true)
-        launchIntent()?.let { builder.setContentIntent(it) }
+        builder.setContentIntent(open(OpenRequest.Games))
         return post("match:" + event.id, builder)
     }
-    private fun launchIntent(): PendingIntent? {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    fun notifyResult(event: MatchEvent, settings: AppSettings, now: Long): Boolean {
+        val score = MatchScoreFormatter.parse(event) ?: return false
+        if (!allowed(settings, now, MATCH_CHANNEL)) return false
+        val builder = NotificationCompat.Builder(context, MATCH_CHANNEL).setSmallIcon(R.drawable.ic_notification).setSubText(appName)
+            .setContentTitle("Fim de jogo: ${event.homeTeam} ${score.home} × ${score.away} ${event.awayTeam}")
+            .setContentText(event.competition.replace("•", "·")).setAutoCancel(true)
+        builder.setContentIntent(open(OpenRequest.Games))
+        return post("result:" + event.id, builder)
     }
+    /** O endereço diferente em cada aviso impede que um toque abra a notícia do outro. */
+    private fun open(target: OpenRequest): PendingIntent = PendingIntent.getActivity(context, 0,
+        Intent(context, MainActivity::class.java).setData(target.toUri()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun post(tag: String, builder: NotificationCompat.Builder): Boolean = try {
         NotificationManagerCompat.from(context).notify(tag, 1, builder.build()); true
     } catch (_: SecurityException) { false }

@@ -6,6 +6,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import br.com.crvg.newsapp.domain.model.ThemePreset
 
 val LocalClubPalette = staticCompositionLocalOf { ClubColorPalettes.darkHome }
@@ -29,6 +31,10 @@ fun AppTheme(preset: ThemePreset, content: @Composable () -> Unit) {
     val clubScheme = scheme.copy(
         secondary = palette.accent, onSecondary = palette.onAccent,
         secondaryContainer = palette.surface, onSecondaryContainer = palette.textPrimary,
+        // Sem isto, o seletor de hora e o "Desfazer" usam o roxo padrão do Android.
+        primaryContainer = lerp(palette.surface, palette.accent, 0.25f), onPrimaryContainer = palette.textPrimary,
+        inverseSurface = palette.textPrimary, inverseOnSurface = palette.bg,
+        inversePrimary = if (palette.isDark) ClubColorPalettes.ptbrRed else Color(0xFFFF8A8F),
         tertiary = palette.confirmed, outlineVariant = palette.border,
         surfaceContainer = palette.surface, surfaceContainerLow = palette.surface,
         surfaceContainerHigh = palette.surfaceElevated, surfaceContainerHighest = palette.surfaceElevated,

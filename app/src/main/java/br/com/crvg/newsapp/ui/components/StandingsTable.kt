@@ -5,7 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +47,11 @@ fun StandingsTable(rows: List<StandingRow>, modifier: Modifier = Modifier) {
         Column {
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Clube", Modifier.width(clubWidth).padding(start = 16.dp), color = p.textSecondary, style = MaterialTheme.typography.labelMedium)
-                Stats(scroll) { stats.forEach { Cell(it.label, it, p.textSecondary, header = true) } }
+                Box(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth()) { Stats(scroll) { stats.forEach { Cell(it.label, it, p.textSecondary, header = true) } } }
+                    if (scroll.canScrollForward) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Deslize para ver mais colunas",
+                        Modifier.align(Alignment.CenterEnd).background(p.bg).size(20.dp).testTag("more-columns"), tint = p.textPrimary)
+                }
             }
             HorizontalDivider(color = p.border, thickness = 0.5.dp)
             rows.forEach { row ->

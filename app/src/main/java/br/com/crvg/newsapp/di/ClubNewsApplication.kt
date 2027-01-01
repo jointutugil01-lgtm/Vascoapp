@@ -22,7 +22,6 @@ class ClubNewsApplication : Application(), ImageLoaderFactory {
             try {
                 container.games.load()
                 container.matchAlarms.scheduleUpcoming()
-                if (container.games.refresh()) container.matchAlarms.scheduleUpcoming()
             }
             catch (e: Exception) { Log.w("ClubNewsApplication", "Falha ao preparar os jogos", e) }
         }

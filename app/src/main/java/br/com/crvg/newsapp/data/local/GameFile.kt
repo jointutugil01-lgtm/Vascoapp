@@ -15,11 +15,16 @@ data class StandingRow(val position: Int, val club: String, val points: Int, val
 data class StandingGroup(val name: String?, val rows: List<StandingRow>)
 data class CompetitionTable(val competition: String, val season: String, val groups: List<StandingGroup>)
 
+/** Uma fase do mata-mata, com os jogos do Vasco nela (nenhum, só a ida ou ida e volta). */
+data class KnockoutPhase(val name: String, val dates: String?, val detail: String?, val opponent: String?, val matches: List<MatchEvent>)
+data class KnockoutPath(val competition: String, val season: String, val notice: String?, val phases: List<KnockoutPhase>)
+
 /**
  * Conteúdo de dados/jogos.json: a única fonte de jogos e classificação. O formato está em AGENTS.md.
  * Qualquer campo inválido recusa o arquivo inteiro, para nunca mostrar dados pela metade.
  */
-data class GameFile(val updatedAt: Long, val matches: List<MatchEvent>, val tables: List<CompetitionTable>) {
+data class GameFile(val updatedAt: Long, val matches: List<MatchEvent>, val tables: List<CompetitionTable>,
+    val paths: List<KnockoutPath> = emptyList(), val crestPages: Map<String, String> = emptyMap()) {
     companion object {
         const val NAME = "jogos.json"
         val COMPETITIONS = listOf("Carioca", "Brasileirão", "Copa do Brasil", "Sul-Americana")
@@ -30,7 +35,9 @@ data class GameFile(val updatedAt: Long, val matches: List<MatchEvent>, val tabl
             val matches = root.getJSONArray("jogos").objects().map { match(it, updatedAt) }
             require(matches.isNotEmpty()) { "Nenhum jogo no arquivo" }
             require(matches.map { it.id }.toSet().size == matches.size) { "Jogo com id repetido" }
-            return GameFile(updatedAt, matches, root.getJSONArray("tabelas").objects().map(::table))
+            return GameFile(updatedAt, matches, root.getJSONArray("tabelas").objects().map(::table),
+                root.optJSONArray("caminhos")?.objects().orEmpty().map { path(it, matches) },
+                root.optJSONObject("escudos")?.let { crests -> crests.keys().asSequence().associateWith(crests::getString) }.orEmpty())
         }
 
         private fun match(json: JSONObject, updatedAt: Long): MatchEvent {
@@ -54,6 +61,14 @@ data class GameFile(val updatedAt: Long, val matches: List<MatchEvent>, val tabl
                 dateLabel = if (time == null) dayRange(first, last) else null
             )
         }
+
+        private fun path(json: JSONObject, matches: List<MatchEvent>) = KnockoutPath(json.getString("competicao"), json.getString("temporada"),
+            json.text("aviso"), json.getJSONArray("fases").objects().map { phase ->
+                val ids = phase.optJSONArray("jogos")?.let { ids -> List(ids.length()) { ids.getString(it) } }.orEmpty()
+                val games = ids.map { id -> requireNotNull(matches.firstOrNull { it.id == id }) { "Fase com jogo inexistente: $id" } }
+                KnockoutPhase(phase.getString("nome"), phase.text("datas"), phase.text("detalhe"),
+                    phase.text("adversario") ?: games.firstOrNull()?.opponent, games)
+            })
 
         private fun table(json: JSONObject) = CompetitionTable(json.getString("competicao"), json.getString("temporada"),
             json.getJSONArray("grupos").objects().map { group ->

@@ -23,10 +23,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.delay
 
 /** Player oficial incorporado do YouTube: anúncios, visualizações e créditos continuam com o canal. */
 @Composable
-fun YouTubePlayer(videoId: String, modifier: Modifier = Modifier) {
+fun YouTubePlayer(videoId: String, modifier: Modifier = Modifier, active: Boolean = true) {
     val context = LocalContext.current
     val container = LocalPinnableContainer.current
     val player = remember(videoId) { YouTubeWebView(context, videoId) }
@@ -36,15 +37,27 @@ fun YouTubePlayer(videoId: String, modifier: Modifier = Modifier) {
         val pin = container?.pin()
         onDispose { pin?.release() }
     }
-    LifecycleResumeEffect(player) {
-        player.view.onResume()
-        onPauseOrDispose { player.view.onPause() }
-    }
     DisposableEffect(player) { onDispose { player.release() } }
+    // Ao trocar de aba ou sair do app o vídeo pausa; na volta, continua do mesmo ponto.
+    LifecycleResumeEffect(player, active) {
+        if (active) player.resume()
+        onPauseOrDispose { player.pause() }
+    }
+    LaunchedEffect(player) { while (true) { delay(1_000); player.savePosition() } }
     AndroidView(factory = { player.view }, modifier = modifier)
 }
 
-private class YouTubeWebView(context: Context, videoId: String) {
+/** Onde cada vídeo parou, em segundos, enquanto o app estiver na memória. Usado só na tela. */
+internal object VideoPositions {
+    private val seconds = HashMap<String, Int>()
+    operator fun get(videoId: String): Int = seconds[videoId] ?: 0
+    /** Zero é vídeo que terminou: da próxima vez começa do início. Negativo é "ainda não sei". */
+    fun save(videoId: String, position: Int) {
+        if (position > 0) seconds[videoId] = position else if (position == 0) seconds.remove(videoId)
+    }
+}
+
+private class YouTubeWebView(context: Context, private val videoId: String) {
     private val activity = context as? Activity
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
@@ -76,7 +89,7 @@ private class YouTubeWebView(context: Context, videoId: String) {
         // O YouTube exige que o app se identifique; sem isso o player mostra o erro 153.
         val origin = "https://${context.packageName}"
         // Só carrega depois de ter tamanho na tela, para o player não nascer invisível.
-        doOnLayout { loadDataWithBaseURL(origin, page(videoId, origin), "text/html", "utf-8", null) }
+        doOnLayout { loadDataWithBaseURL(origin, youTubePage(videoId, origin, VideoPositions[videoId]), "text/html", "utf-8", null) }
     }
 
     private fun enterFullscreen(content: View, callback: WebChromeClient.CustomViewCallback) {
@@ -104,22 +117,61 @@ private class YouTubeWebView(context: Context, videoId: String) {
         }
     }
 
+    private var paused = false
+
+    /** A página só dorme depois de anotar se o vídeo estava tocando; é isso que o faz continuar na volta. */
+    fun pause() {
+        paused = true
+        view.evaluateJavascript("pausar()") { if (paused) view.onPause() }
+    }
+
+    fun resume() {
+        paused = false
+        view.onResume()
+        view.evaluateJavascript("continuar()", null)
+    }
+
+    fun savePosition() = view.evaluateJavascript("posicao()") { value ->
+        value?.toFloatOrNull()?.let { VideoPositions.save(videoId, it.toInt()) }
+    }
+
     fun release() {
         exitFullscreen()
         (view.parent as? ViewGroup)?.removeView(view)
         view.stopLoading()
         view.destroy()
     }
-
-    private fun page(videoId: String, origin: String) = """
-        <!doctype html><html><head>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="referrer" content="strict-origin-when-cross-origin">
-        <style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;top:0;left:0;border:0;width:100%;height:100%}</style>
-        </head><body>
-        <iframe src="https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&origin=$origin"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </body></html>
-    """.trimIndent()
 }
+
+/** Usa a API oficial do player para pausar, continuar e saber o ponto do vídeo. Sem ela, o vídeo ainda toca normalmente. */
+internal fun youTubePage(videoId: String, origin: String, startSeconds: Int) = """
+    <!doctype html><html><head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;top:0;left:0;border:0;width:100%;height:100%}</style>
+    <script>
+      var player, pronto = false, parado = false, voltar = false;
+      function onYouTubeIframeAPIReady() { player = new YT.Player('video', {events: {onReady: aoCarregar}}); }
+      function aoCarregar() { pronto = true; if (parado) { voltar = true; player.pauseVideo(); } }
+      function pausar() {
+        parado = true;
+        if (!pronto) return;
+        var estado = player.getPlayerState();
+        if (estado === 1 || estado === 3) voltar = true;
+        player.pauseVideo();
+      }
+      function continuar() { parado = false; if (pronto && voltar) { voltar = false; player.playVideo(); } }
+      function posicao() {
+        if (!pronto) return -1;
+        var agora = player.getCurrentTime(), total = player.getDuration();
+        if (!(agora >= 1)) return -1;
+        return total > 0 && agora > total - 5 ? 0 : agora;
+      }
+    </script>
+    </head><body>
+    <iframe id="video" src="https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&enablejsapi=1&start=$startSeconds&origin=$origin"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <script async src="https://www.youtube.com/iframe_api"></script>
+    </body></html>
+""".trimIndent()

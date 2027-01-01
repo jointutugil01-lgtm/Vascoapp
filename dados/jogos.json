@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-30T21:00",
+  "atualizadoEm": "2027-01-01T16:10",
   "jogos": [
     {"id": "brasileirao-2026-r38", "competicao": "Brasileirão", "fase": "38ª rodada", "data": "2026-12-02", "hora": "21:30", "adversario": "Vitória", "vascoEmCasa": true, "local": "São Januário", "golsVasco": 3, "golsAdversario": 0},
     {"id": "carioca-2027-r1", "competicao": "Carioca", "fase": "1ª rodada", "data": "2027-01-13", "hora": "21:30", "adversario": "Madureira", "vascoEmCasa": true, "local": "Arena da Amazônia, Manaus", "transmissao": "Globo, ge tv, SporTV, Premiere"},
@@ -90,5 +90,29 @@
         {"clube": "Vitória", "v": 0, "e": 0, "d": 0, "gp": 0, "gc": 0}
       ]}
     ]}
-  ]
+  ],
+  "caminhos": [
+    {"competicao": "Copa do Brasil", "temporada": "2027", "aviso": "O Vasco entra na 5ª fase. O adversário sai em sorteio.", "fases": [
+      {"nome": "5ª fase", "datas": "24/02 a 21/04"},
+      {"nome": "Oitavas de final", "datas": "12/05 a 23/06"},
+      {"nome": "Quartas de final", "datas": "22 e 29/08"},
+      {"nome": "Semifinal", "datas": "31/10 e 07/11"},
+      {"nome": "Final", "datas": "05/12, jogo único"}
+    ]},
+    {"competicao": "Sul-Americana", "temporada": "2027", "aviso": "O sorteio dos grupos é em 17/03. Depois dele, a classificação aparece aqui.", "fases": [
+      {"nome": "Fase de grupos", "datas": "abril e maio"},
+      {"nome": "Playoff", "datas": "21 e 28/07", "detalhe": "Só para quem termina em 2º no grupo"},
+      {"nome": "Oitavas de final", "datas": "11 e 18/08"},
+      {"nome": "Quartas de final", "datas": "08 e 15/09"},
+      {"nome": "Semifinal", "datas": "13 e 20/10"},
+      {"nome": "Final", "datas": "20/11, jogo único"}
+    ]}
+  ],
+  "escudos": {
+    "Lanús": "Club Atlético Lanús", "Vélez Sarsfield": "Club Atlético Vélez Sarsfield", "Estudiantes": "Club Estudiantes de La Plata",
+    "Gimnasia y Esgrima": "Club de Gimnasia y Esgrima La Plata", "Barracas Central": "Club Atlético Barracas Central",
+    "Cerro Porteño": "Club Cerro Porteño", "Guaraní": "Club Guaraní", "Barcelona de Guayaquil": "Barcelona Sporting Club",
+    "LDU": "Liga Deportiva Universitaria de Quito", "Sporting Cristal": "Club Sporting Cristal",
+    "Universidad Católica": "Club Deportivo Universidad Católica", "Once Caldas": "Once Caldas"
+  }
 }

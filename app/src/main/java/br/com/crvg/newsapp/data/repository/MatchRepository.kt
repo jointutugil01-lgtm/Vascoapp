@@ -18,9 +18,6 @@ class MatchRepository(database: ClubNewsDatabase) {
     fun hero(now: Long): Flow<MatchEvent?> =
         dao.observeHero(now - 2 * 60 * 60 * 1000L).map { it?.toDomain() }
 
-    fun nextMatch(now: Long): Flow<MatchEvent?> =
-        dao.observeNext(now).map { it?.toDomain() }
-
     fun recentResults(now: Long, limit: Int = 5): Flow<List<MatchEvent>> {
         require(limit > 0)
         return dao.observeRecentResults(now, limit).map { rows -> withContext(Dispatchers.Default) { rows.map { it.toDomain() } } }
@@ -40,9 +37,7 @@ class MatchRepository(database: ClubNewsDatabase) {
         dao.releasePreMatch(id)
     }
 
-    suspend fun markPreMatchNotified(id: String) {
-        dao.markPreMatchNotified(id)
-    }
+    suspend fun finished(): List<MatchEvent> = dao.getAll().filter { it.scoreSummary != null }.map { it.toDomain() }
 
     companion object {
         /** Jogo passado sem placar some depois deste prazo. */

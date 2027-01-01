@@ -33,7 +33,12 @@ import br.com.crvg.newsapp.domain.model.SourceTier
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.model.ThemePreset
 import br.com.crvg.newsapp.ui.components.FeedHeader
+import br.com.crvg.newsapp.domain.util.TransferStory
+import br.com.crvg.newsapp.domain.util.TransferTracker
+import br.com.crvg.newsapp.ui.components.KnockoutPathView
 import br.com.crvg.newsapp.ui.components.MatchCard
+import br.com.crvg.newsapp.ui.components.MatchDayCard
+import br.com.crvg.newsapp.ui.components.TransferStoryCard
 import br.com.crvg.newsapp.ui.components.NewsCard
 import br.com.crvg.newsapp.ui.components.SEE_LESS
 import br.com.crvg.newsapp.ui.components.SEE_MORE
@@ -129,6 +134,25 @@ class LayoutTest {
 
     @Test fun headerShowsWholeUpdateText() = checkHeader(1f)
     @Test fun headerSurvivesLargerSystemFont() = checkHeader(1.15f)
+    @Test fun headerSurvivesLargestCommonFont() = checkHeader(1.3f)
+
+    @Test fun matchCardSurvivesLargerFontAndLongPhase() {
+        val match = games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(competition = "Copa do Brasil • Quartas, Vasco 4 a 2 nos pênaltis")
+        show(1.3f) { MatchCard(match, now = match.kickoffEpochMs - 86_400_000L * 3) }
+        listOf("match-phase", "match-time", "match-day", "team-name").forEach { compose.onAllNodesWithTag(it).assertNotCut() }
+    }
+
+    @Test fun narrowTableShowsThatThereAreMoreColumns() {
+        show { StandingsTable(games.tables.first().groups.first().rows) }
+        compose.onNodeWithTag("more-columns", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun storyFromANotificationArrivesOpen() {
+        var expandedCalls = 0
+        show { NewsCard(article(), false, false, { expandedCalls++ }, {}, {}, {}, {}, startExpanded = true) }
+        compose.onNodeWithText("Ler em Gazeta Esportiva").assertExists()
+        assertEquals(1, expandedCalls)
+    }
 
     private fun article(video: Boolean = false) = NewsArticle(id = "1", title = "Vasco encaminha contratação", normalizedTitle = "", summary = "Resumo curto.",
         fullContent = "Texto completo da matéria, bem maior que o resumo.", url = if (video) "https://www.youtube.com/watch?v=abcdefghijk" else "https://site.test/1",
@@ -180,8 +204,41 @@ class LayoutTest {
         assertTrue(org.robolectric.Shadows.shadowOf(web).lastLoadDataWithBaseURL.data.contains("embed/abcdefghijk"))
     }
 
+    private fun checkMatchDay(match: br.com.crvg.newsapp.domain.model.MatchEvent, title: String, fontScale: Float) {
+        show(fontScale) { MatchDayCard(match, match.kickoffEpochMs - 3 * 3_600_000, {}) }
+        compose.onNodeWithText(title, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("em 3 h", useUnmergedTree = true).assertExists()
+        listOf("day-title", "day-status", "day-time", "day-team").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
+    }
+    @Test fun matchDayFitsWithLargeFont() = checkMatchDay(games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(dateLabel = null), "HOJE TEM VASCO", 1.3f)
+    @Test fun derbyDayFitsWithLargeFont() = checkMatchDay(games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(opponent = "Fluminense", dateLabel = null), "DIA DE CLÁSSICO", 1.3f)
+
+    @Test fun timelineOpensTheStoryOfEachStep() {
+        var opened = ""
+        val first = article().copy(id = "a", title = "Vasco faz proposta por Hinestroza"); val second = article().copy(id = "b", title = "Vasco assina com Hinestroza")
+        show { TransferStoryCard(listOf(TransferStory("Hinestroza", listOf(TransferStory.Step(TransferTracker.Stage.PROPOSTA, first),
+            TransferStory.Step(TransferTracker.Stage.FECHADO, second)), 2)), { opened = it.id }) }
+        compose.onNodeWithText("A negociação por Hinestroza").assertExists()
+        compose.onNodeWithText("Vasco faz proposta por Hinestroza").performClick()
+        assertEquals("a", opened)
+    }
+
+    @Test fun victoryPostFitsWithLargeFont() {
+        val match = games.matches.first { it.opponent == "Portuguesa-RJ" }.copy(dateLabel = null, isHome = true, scoreSummary = "Vasco 4 × 0 Portuguesa-RJ")
+        show(1.3f) { br.com.crvg.newsapp.ui.components.VictoryPost(match, {}) }
+        compose.onNodeWithText("Goleada do Gigante! Vasco 4 a 0").assertExists()
+        listOf("victory-score", "victory-team").forEach { compose.onAllNodesWithTag(it, useUnmergedTree = true).assertNotCut() }
+    }
+
+    @Test fun knockoutPathShowsEveryPhase() {
+        val path = games.paths.first { it.competition == "Copa do Brasil" }
+        show { KnockoutPathView(path) }
+        path.phases.forEach { compose.onNodeWithText(it.name).assertExists() }
+        compose.onAllNodesWithTag("phase-name").assertNotCut()
+    }
+
     @Test fun bottomBarShowsLabels() {
         show { ClubBottomBar(0) {} }
-        listOf("Notícias", "Jogos", "Ajustes").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("Notícias", "Buscar", "Jogos", "Ajustes").forEach { compose.onNodeWithText(it).assertExists() }
     }
 }

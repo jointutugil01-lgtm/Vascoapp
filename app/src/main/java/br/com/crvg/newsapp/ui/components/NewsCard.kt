@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 import br.com.crvg.newsapp.domain.util.ArticleMediaUrl
+import br.com.crvg.newsapp.domain.util.TransferTracker
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 import kotlinx.coroutines.launch
 
@@ -42,7 +43,10 @@ fun NewsCard(
     onOpenPhoto: (PhotoRequest) -> Unit,
     onShareError: () -> Unit,
     onHide: () -> Unit,
-    transferStatus: String? = null
+    move: TransferTracker.Move? = null,
+    humor: Boolean = false,
+    startExpanded: Boolean = false,
+    active: Boolean = true
 ) {
     val palette = LocalClubPalette.current
     val context = LocalContext.current
@@ -61,6 +65,7 @@ fun NewsCard(
         if (expanded) onExpand() else scope.launch { top.bringIntoView() }
         Unit
     }
+    LaunchedEffect(startExpanded) { if (startExpanded && !expanded && !article.isVideo) toggle() }
 
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(top)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -71,8 +76,7 @@ fun NewsCard(
                         onClickLabel = if (expanded) "Ler menos" else "Ler mais", onClick = toggle)
                     .padding(top = 12.dp)
             ) {
-                if (transferStatus != null) Text("MERCADO  /  $transferStatus", Modifier.padding(bottom = 6.dp), color = palette.accent,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                StoryTag(move, humor, Modifier.padding(bottom = 8.dp))
                 Text(article.title, color = palette.textPrimary, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold,
                     maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
                     onTextLayout = { if (!expanded && it.hasVisualOverflow) overflows = true })
@@ -81,7 +85,7 @@ fun NewsCard(
                 if (expanded && loadingFullText) Text("Buscando o texto completo…", Modifier.padding(top = 8.dp), color = palette.textSecondary,
                     style = MaterialTheme.typography.bodySmall)
             }
-            if (expanded && !article.isVideo) Row(Modifier.padding(top = 4.dp).heightIn(min = 40.dp).clickable(onClick = openSource),
+            if (expanded && !article.isVideo) Row(Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clickable(onClick = openSource),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Ler em ${article.sourceName}", Modifier.weight(1f, fill = false), color = palette.accent,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -90,7 +94,7 @@ fun NewsCard(
             val videoId = if (article.isVideo) ArticleMediaUrl.youtubeId(article.url) else null
             // Sem cantos arredondados: recortar a área do vídeo pode deixar a imagem preta em alguns aparelhos.
             if (playing && videoId != null) YouTubePlayer(videoId,
-                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f))
+                Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f), active)
             else if (imageUrl != null || article.isVideo) ArticleMedia(article,
                 Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(16f / 9f).onGloballyPositioned { photoBounds = it.boundsInRoot() }) {
                 when {
@@ -99,16 +103,16 @@ fun NewsCard(
                     imageUrl != null -> onOpenPhoto(PhotoRequest(imageUrl, "Imagem da matéria: ${article.title}", photoBounds, share))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(article.category.label(), color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                 if (article.sourceCount >= 2) Text("Em ${article.sourceCount} fontes", color = palette.textSecondary, style = MaterialTheme.typography.labelMedium)
                 if (article.reliability == ReliabilityBadge.OFICIAL || article.reliability == ReliabilityBadge.RUMOR) ReliabilityLabel(article.reliability)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = share, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = share, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Share, "Compartilhar", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                 }
                 Box {
-                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.MoreVert, "Mais opções", tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -54,7 +55,7 @@ private fun clubColors(name: String): Pair<Color, Color> = when (TextNormalizer.
 }
 
 @Composable
-fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp, flipped: Boolean = false) {
     val normalized = TextNormalizer.normalize(name)
     val colors = clubColors(name)
     val short = when (normalized) {
@@ -75,7 +76,7 @@ fun ClubCrest(name: String, isVasco: Boolean, modifier: Modifier = Modifier, siz
     var loaded by remember(url) { mutableStateOf(false) }
     // Tudo é proporcional ao tamanho pedido, para o escudo nunca invadir o texto ao lado.
     val letters = with(LocalDensity.current) { (size * 0.33f).toSp() }
-    Box(modifier.size(size).testTag("crest"), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).rotate(if (flipped) 180f else 0f).testTag("crest"), contentAlignment = Alignment.Center) {
         if (!loaded) Box(
             Modifier.fillMaxSize().clip(CircleShape).background(
                 if (isVasco) Brush.linearGradient(listOf(Color(0xFF23232A), Color(0xFF08080B)))

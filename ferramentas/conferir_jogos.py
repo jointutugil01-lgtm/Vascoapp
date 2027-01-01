@@ -82,6 +82,25 @@ def conferir_grupo(grupo, onde, vistos):
             erros.append(f"{onde}: {baixo} deveria estar acima de {cima} (pontos, vitórias, saldo, gols: {b} contra {a})")
 
 
+def conferir_caminho(caminho, ids):
+    onde = f"caminho {caminho.get('competicao')}"
+    if caminho.get("competicao") not in COMPETICOES or not str(caminho.get("temporada") or ""):
+        erros.append(f"{onde}: competicao ou temporada inválida")
+    for campo in sorted(set(caminho) - {"competicao", "temporada", "aviso", "fases"}):
+        erros.append(f"{onde}: campo desconhecido: {campo}")
+    if not caminho.get("fases"):
+        erros.append(f"{onde}: nenhuma fase")
+    for fase in caminho.get("fases", []):
+        nome = f"{onde}, {fase.get('nome')}"
+        if not str(fase.get("nome") or "").strip():
+            erros.append(f"{onde}: fase sem nome")
+        for campo in sorted(set(fase) - {"nome", "datas", "detalhe", "adversario", "jogos"}):
+            erros.append(f"{nome}: campo desconhecido: {campo}")
+        for jogo in fase.get("jogos", []):
+            if jogo not in ids:
+                erros.append(f"{nome}: o jogo {jogo} não existe na lista jogos")
+
+
 def main():
     try:
         dados = json.loads(ARQUIVO.read_text(encoding="utf-8"))
@@ -109,6 +128,11 @@ def main():
             erros.append(f"tabela {nome}: falta o Vasco")
     if len(competicoes) != len(set(competicoes)):
         erros.append("há duas tabelas da mesma competição")
+    for caminho in dados.get("caminhos", []):
+        conferir_caminho(caminho, ids)
+    for clube, pagina in dados.get("escudos", {}).items():
+        if not clube.strip() or not str(pagina or "").strip():
+            erros.append(f"escudos: {clube!r} sem página")
     if erros:
         print("\n".join("ERRO: " + e for e in erros))
         sys.exit(1)

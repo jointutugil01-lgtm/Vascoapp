@@ -1,5 +1,6 @@
 package br.com.crvg.newsapp.domain.util
 
+import br.com.crvg.newsapp.domain.filter.HumorClassifier
 import br.com.crvg.newsapp.domain.model.NewsArticle
 import br.com.crvg.newsapp.domain.model.ReliabilityBadge
 
@@ -10,7 +11,7 @@ object NewsFeedRanking {
 
     /** Freshness is a hard bucket; source quality and corroboration rank stories inside it. */
     fun sort(articles: List<NewsArticle>, now: Long = System.currentTimeMillis()): List<NewsArticle> {
-        val ranked = articles.sortedWith(
+        val ranked = HumorClassifier.limit(articles).sortedWith(
             compareBy<NewsArticle> { freshnessBucket(it.publishedAt, now) }
                 .thenBy { it.sourceTier.ordinal }
                 .thenByDescending { it.sourceCount.coerceAtLeast(1) }

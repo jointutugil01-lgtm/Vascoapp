@@ -16,8 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.crvg.newsapp.data.local.CompetitionTable
 import br.com.crvg.newsapp.data.local.GameFile
+import br.com.crvg.newsapp.data.local.KnockoutPath
 import br.com.crvg.newsapp.domain.model.MatchEvent
-import br.com.crvg.newsapp.domain.util.BroadcastExtractor
+import br.com.crvg.newsapp.ui.components.KnockoutPathView
 import br.com.crvg.newsapp.ui.components.MatchCard
 import br.com.crvg.newsapp.ui.components.StandingsTable
 import br.com.crvg.newsapp.ui.components.floatingBarBottomPadding
@@ -27,7 +28,7 @@ import br.com.crvg.newsapp.ui.vm.MainUiState
 private val matchTabs = listOf("Próximos", "Resultados", "Tabela")
 
 @Composable
-fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>) {
+fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>, paths: List<KnockoutPath> = emptyList()) {
     val palette = LocalClubPalette.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedCompetition by rememberSaveable { mutableStateOf(GameFile.COMPETITIONS.first()) }
@@ -64,18 +65,21 @@ fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>) {
                         }
                     }
                     val table = tables.firstOrNull { it.competition == selectedCompetition }
-                    if (table != null && table.groups.any { it.rows.isNotEmpty() }) {
+                    val path = paths.firstOrNull { it.competition == selectedCompetition }
+                    val groups = table?.groups.orEmpty().filter { it.rows.isNotEmpty() }
+                    if (path != null || groups.isNotEmpty()) {
                         item {
-                            Text("${table.competition} ${table.season}", Modifier.padding(horizontal = 16.dp),
+                            Text("$selectedCompetition ${table?.season ?: path?.season}", Modifier.padding(horizontal = 16.dp),
                                 color = palette.textPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        table.groups.forEach { group ->
+                        groups.forEach { group ->
                             group.name?.let { name ->
                                 item { Text(name, Modifier.padding(start = 16.dp, top = 8.dp), color = palette.textPrimary,
                                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
                             }
                             item { StandingsTable(group.rows) }
                         }
+                        if (path != null) item { KnockoutPathView(path) }
                     }
                     else item { EmptyState("Tabela ainda não disponível", "A classificação da $selectedCompetition aparece aqui quando for publicada.".replace("da Brasileirão", "do Brasileirão").replace("da Carioca", "do Carioca")) }
                 }
@@ -87,7 +91,7 @@ fun MatchesScreen(state: MainUiState, tables: List<CompetitionTable>) {
 @Composable
 private fun GameCard(match: MatchEvent, state: MainUiState, finished: Boolean) =
     // Com a bola rolando o jogo já saiu de "Próximos", mas ainda não está encerrado.
-    MatchCard(BroadcastExtractor.forMatch(match, state.articles), Modifier.padding(horizontal = 16.dp),
+    MatchCard(match, Modifier.padding(horizontal = 16.dp),
         finished && (match.scoreSummary != null || match.estimatedEndEpochMs < state.now), state.now)
 
 @Composable

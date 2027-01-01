@@ -39,6 +39,8 @@ fun ArticleMedia(
     val imageUrl = remember(article.imageUrl, article.url, article.isVideo) { ArticleMediaUrl.resolve(article) }
     var loading by remember(imageUrl) { mutableStateOf(imageUrl != null) }
     var failed by remember(imageUrl) { mutableStateOf(imageUrl == null) }
+    // Foto que não abre não deixa um quadro vazio no meio da leitura.
+    if (failed && !article.isVideo) return
     var aspectRatio by remember(imageUrl) { mutableFloatStateOf(16f / 9f) }
     val imageModifier = if (contentScale == ContentScale.Fit) {
         Modifier.fillMaxWidth().aspectRatio(aspectRatio).heightIn(max = 480.dp)
@@ -68,7 +70,7 @@ fun ArticleMedia(
         if (failed) {
             Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(24.dp))
-                Text(if (article.isVideo) "Miniatura indisponível" else "Imagem indisponível", color = palette.textSecondary,
+                Text("Miniatura indisponível", color = palette.textSecondary,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
                 Text("Toque para abrir", color = palette.textSecondary, style = MaterialTheme.typography.labelSmall)
             }

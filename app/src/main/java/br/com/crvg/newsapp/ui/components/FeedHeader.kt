@@ -22,6 +22,7 @@ import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.MatchEvent
 import br.com.crvg.newsapp.domain.model.SyncStatus
 import br.com.crvg.newsapp.domain.util.CountdownFormatter
+import br.com.crvg.newsapp.domain.util.DecisiveDay
 import br.com.crvg.newsapp.ui.theme.LocalClubPalette
 
 val FeedHeaderHeight = 64.dp
@@ -52,14 +53,14 @@ private fun NextMatchPill(match: MatchEvent, now: Long, onClick: () -> Unit) {
         modifier = Modifier.semantics { contentDescription = "Próximo jogo: ${match.pairing}. Abrir Jogos" }) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ClubCrest(match.homeTeam, match.isHome, size = 28.dp)
+            ClubCrest(match.homeTeam, match.isHome, size = 28.dp, flipped = DecisiveDay.isUpsideDown(match.homeTeam))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(match.dateLabel ?: UiFormatters.postDateTime(match.kickoffEpochMs), Modifier.testTag("pill-date"), color = p.textPrimary,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 if (status != null) Text(status, color = if (status == "AO VIVO") p.accent else p.textSecondary,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
             }
-            ClubCrest(match.awayTeam, !match.isHome, size = 28.dp)
+            ClubCrest(match.awayTeam, !match.isHome, size = 28.dp, flipped = DecisiveDay.isUpsideDown(match.awayTeam))
         }
     }
 }

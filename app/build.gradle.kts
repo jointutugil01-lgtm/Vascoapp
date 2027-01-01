@@ -6,8 +6,8 @@ plugins {
 }
 
 // Único lugar onde a versão do app é definida. O nome do APK e o CI derivam daqui.
-val appVersionName = "4.9"
-val appVersionCode = 17
+val appVersionName = "5.3"
+val appVersionCode = 21
 
 // Assinatura fixa: sem ela, o Android recusa instalar uma versão por cima da outra.
 val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull?.takeIf(String::isNotBlank)
