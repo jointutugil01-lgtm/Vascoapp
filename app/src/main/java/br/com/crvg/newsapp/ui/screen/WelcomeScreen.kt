@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.crvg.newsapp.data.local.DefaultSources
 import br.com.crvg.newsapp.domain.model.AppSettings
 import br.com.crvg.newsapp.domain.model.NewsCategory
 import br.com.crvg.newsapp.domain.model.ThemePreset
@@ -89,12 +91,12 @@ fun WelcomeScreen(settings: AppSettings, asksPermission: Boolean, onTheme: (Them
 @Composable
 private fun Presentation() {
     val p = LocalClubPalette.current
-    Box(Modifier.fillMaxWidth().background(Color.Black).drawBehind {
+    Box(Modifier.statusBarsPadding().fillMaxWidth().background(Color.Black).clipToBounds().drawBehind {
         drawLine(Color.White, Offset(-size.width * 0.1f, size.height * 0.02f), Offset(size.width * 1.1f, size.height * 1.02f), size.height * 0.26f)
-    }.statusBarsPadding().height(232.dp), contentAlignment = Alignment.Center) { CrossMark(Modifier.size(104.dp), ClubColorPalettes.ptbrRed) }
+    }.height(232.dp), contentAlignment = Alignment.Center) { CrossMark(Modifier.size(104.dp), ClubColorPalettes.ptbrRed) }
     Column(Modifier.padding(horizontal = 16.dp).padding(top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text("Boas-vindas à Colina", color = p.textPrimary, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-        Feature(Icons.Outlined.Newspaper, "Tudo do Vasco num feed só", "Notícias e vídeos de 11 fontes, sem repetir assunto.")
+        Feature(Icons.Outlined.Newspaper, "Tudo do Vasco num feed só", "Notícias e vídeos de ${DefaultSources.all.size} fontes, sem repetir assunto.")
         Feature(Icons.Outlined.SwapHoriz, "Mercado explicado", "Quem chega, quem sai e em que pé está cada negociação.")
         Feature(Icons.Outlined.Search, "Busca que entende", "Escreva “quem sai”, “vídeos de hoje” ou “próximo jogo”.")
         Feature(Icons.Outlined.SportsSoccer, "Dia de jogo", "Horário, canal, tabela e festa na vitória.")

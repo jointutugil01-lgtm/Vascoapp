@@ -28,7 +28,9 @@ class V52RulesTest {
     @Test fun searchIgnoresAccentsAndPutsTitleFirst() {
         assertEquals(listOf("2", "1"), search("COUTINHO"))
         assertEquals(listOf("3"), search("sao januario"))
-        assertEquals(listOf("2"), search("couti vasco"))
+        assertEquals(listOf("2"), search("couti renova"))
+        // "Vasco" está em quase tudo: sozinho procura, acompanhado não filtra.
+        assertEquals(listOf("2", "1"), search("coutinho vasco")); assertEquals(listOf("2"), search("vasco"))
     }
     @Test fun searchMatchesOnlyTheBeginningOfWords() { assertEquals(emptyList<String>(), search("mana")); assertEquals(emptyList<String>(), search("a")) }
     @Test fun searchSeesTheTextThatArrivedLater() {
