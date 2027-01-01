@@ -115,7 +115,7 @@ jobs:
   # Só a main vira versão pública. É o que o app consulta para avisar que há atualização.
   publicar:
     needs: build
-    if: github.ref == 'refs/heads/main' && !endsWith(needs.build.outputs.apk, 'SEM_ASSINATURA_FIXA')
+    if: github.ref == 'refs/heads/main' && !contains(needs.build.outputs.apk, 'SEM_ASSINATURA_FIXA')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,10 +131,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
           APK: ${{ needs.build.outputs.apk }}
         run: |
+          # "Colina_News_v5.2-release" vira a versão "v5.2".
           VERSAO="${APK#Colina_News_}"
+          VERSAO="${VERSAO%-release}"
+          [[ "$VERSAO" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Versão inesperada: $VERSAO"; exit 1; }
           if gh release view "$VERSAO" > /dev/null 2>&1; then
             echo "$VERSAO já foi publicada."
           else
-            gh release create "$VERSAO" "$APK.apk" --target "$GITHUB_SHA" --title "Colina News $VERSAO" \
+            mv "$APK.apk" "Colina_News_$VERSAO.apk"
+            gh release create "$VERSAO" "Colina_News_$VERSAO.apk" --target "$GITHUB_SHA" --title "Colina News $VERSAO" \
               --notes "Baixe o arquivo .apk abaixo e abra no celular (Android 8 ou superior). Instala por cima da versão anterior, sem perder nada."
           fi

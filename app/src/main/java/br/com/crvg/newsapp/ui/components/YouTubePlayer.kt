@@ -117,12 +117,16 @@ private class YouTubeWebView(context: Context, private val videoId: String) {
         }
     }
 
+    private var paused = false
+
+    /** A página só dorme depois de anotar se o vídeo estava tocando; é isso que o faz continuar na volta. */
     fun pause() {
-        view.evaluateJavascript("pausar()", null)
-        view.onPause()
+        paused = true
+        view.evaluateJavascript("pausar()") { if (paused) view.onPause() }
     }
 
     fun resume() {
+        paused = false
         view.onResume()
         view.evaluateJavascript("continuar()", null)
     }
